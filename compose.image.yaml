@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Hergenstadt
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Fertiges Image, keine weiteren Dateien nötig: für Portainer, Unraid, TrueNAS, Synology.
+# Prebuilt image, no other files needed: for Portainer, Unraid, TrueNAS, Synology.
+services:
+  stammbaum:
+    image: ghcr.io/hergenstadt/family-tree:latest
+    container_name: stammbaum
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5200}:8080"
+    environment:
+      STAMMBAUM_PASSWORT: ${STAMMBAUM_PASSWORT:?Bitte ein Passwort setzen / please set a password}
+      APP_LANG: ${APP_LANG:-}
+      TZ: ${TZ:-Europe/Berlin}
+      BACKUP_DIR: /backup
+      BACKUP_ZIEL: ${BACKUP_ZIEL:-./backup}
+      BACKUP_STUNDE: ${BACKUP_STUNDE:-3}
+    volumes:
+      - ./data:/data
+      - ${BACKUP_ZIEL:-./backup}:/backup
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

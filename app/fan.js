@@ -2,9 +2,11 @@
 /* Ahnenfächer: Halbkreis mit einer Person in der Mitte und ihren Vorfahren in Ringen. */
 (function (root) {
   'use strict';
+  const tr = (typeof self !== 'undefined' && self.I18N) ? self.I18N.tr : (de) => de;
+  const LANG = (typeof self !== 'undefined' && self.I18N) ? self.I18N.lang : 'de';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const yr = (s) => { const m = /(\d{4})/.exec(s || ''); return m ? m[1] : ''; };
-  const nm = (p) => [p.first, p.last].filter(Boolean).join(' ') || 'Unbenannt';
+  const nm = (p) => [p.first, p.last].filter(Boolean).join(' ') || tr('Unbenannt', 'Unnamed');
   const FILL = { m: '#4f7fb0', f: '#b95f78', d: '#8a70b5', '': '#9c9686' };
   const cut = (s, n) => (s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : s);
   function span(p) { const b = yr(p.birth), d = yr(p.death); return b && d ? `${b} – ${d}` : b ? `* ${b}${p.dead ? ' †' : ''}` : d ? `† ${d}` : p.dead ? '†' : ''; }

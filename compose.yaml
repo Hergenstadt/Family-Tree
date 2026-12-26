@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Hergenstadt
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Stammbaum für Dockge. Einstellungen stehen in der .env.
+# Stammbaum für Docker Compose und Dockge. Einstellungen stehen in der .env.
+# Family tree for Docker Compose and Dockge. Settings live in .env.
 services:
   stammbaum:
     image: python:3.13-alpine
@@ -17,6 +18,7 @@ services:
       BACKUP_DIR: /backup
       BACKUP_ZIEL: ${BACKUP_ZIEL:-./backup}
       BACKUP_STUNDE: ${BACKUP_STUNDE:-3}
+      APP_LANG: ${APP_LANG:-}
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ./server.py:/srv/server.py:ro

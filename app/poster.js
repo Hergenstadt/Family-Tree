@@ -2,6 +2,8 @@
 /* Poster-Export: baut aus dem Stammbaum einer Person eine druckfertige Grafik (SVG) für A4/A3. */
 (function (root) {
   'use strict';
+  const tr = (typeof self !== 'undefined' && self.I18N) ? self.I18N.tr : (de) => de;
+  const LANG = (typeof self !== 'undefined' && self.I18N) ? self.I18N.lang : 'de';
   const TL = root.TreeLayout;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif";
@@ -12,7 +14,7 @@
   };
   const GC = { m: '#4f7fb0', f: '#b95f78', d: '#8a70b5', '': '#9c9686' };
   const yr = (s) => { const m = /(\d{4})/.exec(s || ''); return m ? m[1] : (s || '').trim(); };
-  const nameOf = (p) => [p.first, p.last].filter(Boolean).join(' ') || 'Unbenannt';
+  const nameOf = (p) => [p.first, p.last].filter(Boolean).join(' ') || tr('Unbenannt', 'Unnamed');
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
   function span(p) {
     const b = yr(p.birth), d = yr(p.death), dead = !!(p.death || p.dead);
@@ -78,7 +80,7 @@
       cards += `<circle cx="43" cy="46" r="31" fill="none" stroke="${gc}" stroke-width="2.4"/>`;
       cards += img ? `<image href="${img}" x="14" y="17" width="58" height="58" preserveAspectRatio="xMidYMid slice" clip-path="url(#av)"${dead ? ' style="filter:grayscale(.6)"' : ''}/>` : `<circle cx="43" cy="46" r="29" fill="${gc}" opacity="${dead ? 0.7 : 1}"/><text x="43" y="55" text-anchor="middle" font-family="${SERIF}" font-size="22" font-weight="600" fill="#fff">${esc(ini)}</text>`;
       cards += `<g clip-path="url(#tx)" font-family="${SERIF}" fill="${T.ink}">`;
-      cards += `<text x="84" y="32" font-size="15" font-weight="700">${esc(cut(p.first || (p.last ? '' : 'Unbenannt'), 13))}</text>`;
+      cards += `<text x="84" y="32" font-size="15" font-weight="700">${esc(cut(p.first || (p.last ? '' : tr('Unbenannt', 'Unnamed')), 13))}</text>`;
       cards += `<text x="84" y="49" font-size="15">${esc(cut(p.last || '', 14))}</text>`;
       cards += `<text x="84" y="67" font-size="12" font-family="${SANS}" fill="${T.muted}">${esc(span(p))}</text>`;
       const place = p.birthPlace || p.job || '';
@@ -98,9 +100,9 @@
     const fy = PH - M - 40;
     const leg = (x, dash, sw, label) => `<line x1="${x}" y1="${fy - 5}" x2="${x + 46}" y2="${fy - 5}" stroke="${T.line}" stroke-width="${sw}" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/><text x="${x + 54}" y="${fy}" font-family="${SANS}" font-size="15" fill="${T.muted}">${label}</text>`;
     const dot = (x, c, label) => `<circle cx="${x}" cy="${fy - 5}" r="6" fill="${c}"/><text x="${x + 12}" y="${fy}" font-family="${SANS}" font-size="15" fill="${T.muted}">${label}</text>`;
-    const today = new Date().toLocaleDateString('de-DE');
-    const foot = (fan ? '' : leg(M + 10, '', 3, 'Ehe') + leg(M + 120, '3 7', 3, 'Partnerschaft') + leg(M + 290, '11 8', 3, 'geschieden/getrennt') + leg(M + 520, '2 7', 2.2, 'Adoption/Pflege')) +
-      `<text x="${PW / 2}" y="${fy + 20}" text-anchor="middle" font-family="${SANS}" font-size="14" fill="${T.muted}">${esc(doc.meta.name || 'Stammbaum')} · erstellt am ${today}</text>`;
+    const today = new Date().toLocaleDateString(tr('de-DE', 'en-GB'));
+    const foot = (fan ? '' : leg(M + 10, '', 3, tr('Ehe', 'Marriage')) + leg(M + 120, '3 7', 3, tr('Partnerschaft', 'Partnership')) + leg(M + 290, '11 8', 3, tr('geschieden/getrennt', 'divorced/separated')) + leg(M + 520, '2 7', 2.2, tr('Adoption/Pflege', 'Adoption/foster'))) +
+      `<text x="${PW / 2}" y="${fy + 20}" text-anchor="middle" font-family="${SANS}" font-size="14" fill="${T.muted}">${esc(doc.meta.name || tr('Stammbaum', 'Family tree'))} · ${tr('erstellt am', 'created')} ${today}</text>`;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${PW / 4}mm" height="${PH / 4}mm" viewBox="0 0 ${PW} ${PH}"><defs>${defs}</defs><rect width="${PW}" height="${PH}" fill="${T.bg}"/>${frame}${head}<g transform="translate(${tx},${ty}) scale(${s}) translate(${-minX},${-minY})">${lines}${cards}</g>${foot}</svg>`;
     return { svg, PW, PH, land: L.land, persons: fan ? fan.persons : g.persons.length, minPt, rows: fan ? fan.gens + 1 : res.rows, mm: [PW / 4, PH / 4] };
   }

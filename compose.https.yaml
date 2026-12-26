@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Hergenstadt
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Zusatz für HTTPS mit Caddy / add-on for HTTPS with Caddy:
+#   docker compose -f compose.yaml -f compose.https.yaml up -d
+services:
+  stammbaum:
+    ports: !reset []
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN:?DOMAIN in .env eintragen / set DOMAIN in .env}", "--to", "stammbaum:8080"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy:/data

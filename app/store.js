@@ -2,17 +2,18 @@
 /* Speichern auf dem Server: mit Zusammenführen bei mehreren Geräten und Zwischenspeicher im Browser, falls der Server weg ist. */
 (function (root) {
   'use strict';
+  const tr = (typeof self !== 'undefined' && self.I18N) ? self.I18N.tr : (de) => de;
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const strip = (d) => ({ persons: clone(d.persons), unions: clone(d.unions), meta: clone(d.meta || {}) });
   let rev = 0, base = null, known = new Set(), hooks = null, timer = null, busy = false, dirty = false, retry = 0, idb = null;
   const S = { state: 'ok', error: '' };
 
   async function api(path, opt = {}) {
-    const r = await fetch('api/' + path, { method: opt.method || 'GET', headers: { 'X-Stammbaum': '1', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
+    const r = await fetch('api/' + path, { method: opt.method || 'GET', headers: { 'X-Stammbaum': '1', 'X-Lang': (root.I18N || {}).lang || 'de', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
     let data = null;
     try { data = await r.json(); } catch { /* leer */ }
     if (r.ok || (opt.allow || []).includes(r.status)) return { status: r.status, data };
-    const e = new Error((data && data.error) || `Server meldet ${r.status}`); e.status = r.status; throw e;
+    const e = new Error((data && data.error) || tr(`Server meldet ${r.status}`, `Server returned ${r.status}`)); e.status = r.status; throw e;
   }
   const openIdb = () => new Promise((res) => { try { const q = indexedDB.open('stammbaum-puffer', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch { res(null); } });
   const idbDo = (mode, fn) => new Promise((res) => { if (!idb) return res(null); try { const t = idb.transaction('kv', mode); const r = fn(t.objectStore('kv')); t.oncomplete = () => res(r ? r.result : null); t.onerror = t.onabort = () => res(null); } catch { res(null); } });
@@ -50,8 +51,8 @@
       if (!dirty) { await idbDo('readwrite', (s) => s.delete('pending')); setState('ok'); }
     } catch (e) {
       dirty = true;
-      if (e.status === 401) { setState('fail', 'Abgemeldet'); hooks.login(); } else {
-        setState('fail', e.status ? e.message : 'Server nicht erreichbar');
+      if (e.status === 401) { setState('fail', tr('Abgemeldet', 'Signed out')); hooks.login(); } else {
+        setState('fail', e.status ? e.message : tr('Server nicht erreichbar', 'Server not reachable'));
         retry = Math.min(retry + 1, 6); timer = setTimeout(push, 2000 * 2 ** (retry - 1));
       }
       busy = false; return;

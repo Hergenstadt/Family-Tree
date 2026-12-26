@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Hergenstadt
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Stammbaum-Server: liefert die Oberfläche aus, speichert in SQLite und legt Sicherungen an. Nur Python-Standardbibliothek."""
+"""Stammbaum-Server: liefert die Oberfläche aus, speichert in SQLite und legt Sicherungen an. Nur Python-Standardbibliothek.
+Family tree server: serves the UI, stores data in SQLite and creates backups. Python standard library only."""
 import hashlib, hmac, json, os, re, secrets, sqlite3, sys, threading, time
 from datetime import datetime
 from http.cookies import SimpleCookie
@@ -17,6 +18,19 @@ EXTERN_LABEL = os.environ.get('BACKUP_ZIEL', '')
 PASSWORD = os.environ.get('STAMMBAUM_PASSWORT', '')
 PORT = int(os.environ.get('PORT', '8080'))
 HOUR = int(os.environ.get('BACKUP_STUNDE', '3') or 3)
+BIND = os.environ.get('BIND') or '0.0.0.0'
+LANG = os.environ.get('APP_LANG', '').strip().lower()
+if LANG not in ('de', 'en'):
+    LANG = ''  # leer: Sprache des Browsers / empty: browser language
+ENGLISH = {
+    'Nicht erlaubt': 'Not allowed',
+    'Nicht gefunden': 'Not found',
+    'Interner Fehler': 'Internal error',
+    'Bitte anmelden': 'Please sign in',
+    'Das Passwort stimmt nicht': 'Wrong password',
+    'Zu viele Versuche. Bitte in ein paar Minuten noch einmal.': 'Too many attempts. Please try again in a few minutes.',
+    'Ordner nicht gefunden': 'Folder not found',
+}
 MAX_BODY = 200 * 1024 * 1024
 NAME_RE = re.compile(r'^stammbaum_(\d{4}-\d{2}-\d{2})_(\d{6})_([a-z0-9-]{1,40})\.json$')
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json'}
@@ -26,6 +40,11 @@ lock = threading.RLock()
 db = None
 extern_state = {'ok': None, 'error': '', 'last': None}
 fails = []
+
+
+def say(de, en):
+    """Meldungen im Protokoll / log messages."""
+    return en if LANG == 'en' else de
 
 
 def log(*a):
@@ -58,7 +77,7 @@ def put(k, v):
 
 def state():
     with lock:
-        return int(get('rev', '0')), json.loads(get('doc', '{"persons":{},"unions":{},"meta":{"name":"Unser Stammbaum"}}'))
+        return int(get('rev', '0')), json.loads(get('doc', '{"persons":{},"unions":{},"meta":{}}'))
 
 
 # ---------------------------------------------------------------- Sicherungen
@@ -90,7 +109,7 @@ def make_backup(label):
         write_atomic(LOCAL / name, json.dumps(out, ensure_ascii=False).encode())
         put('backup_rev', rev)
         prune(LOCAL)
-    log('Sicherung angelegt:', name)
+    log(say('Sicherung angelegt:', 'Backup created:'), name)
     threading.Thread(target=sync_extern, daemon=True).start()
     return name
 
@@ -140,7 +159,7 @@ def sync_extern():
             extern_state.update(ok=True, error='', last=datetime.now().isoformat(timespec='seconds'))
         except OSError as e:
             if extern_state['ok'] is not False:
-                log('Zweites Sicherungsziel nicht beschreibbar:', e)
+                log(say('Zweites Sicherungsziel nicht beschreibbar:', 'Second backup target not writable:'), e)
             extern_state.update(ok=False, error=e.strerror or str(e))
 
 
@@ -155,7 +174,7 @@ def scheduler():
                 put('auto_day', f'{now:%Y-%m-%d}')
             sync_extern()
         except Exception as e:
-            log('Fehler bei der automatischen Sicherung:', repr(e))
+            log(say('Fehler bei der automatischen Sicherung:', 'Automatic backup failed:'), repr(e))
         time.sleep(300)
 
 
@@ -193,7 +212,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    def english(self):
+        return (self.headers.get('X-Lang') or LANG) == 'en'
+
     def reply(self, code, body=b'', ctype='application/json; charset=utf-8', headers=()):
+        if isinstance(body, dict) and self.english():
+            body = dict(body)
+            if 'error' in body:
+                body['error'] = ENGLISH.get(body['error'], body['error'])
+            if body.get('extern', {}).get('error'):
+                body['extern'] = {**body['extern'], 'error': ENGLISH.get(body['extern']['error'], body['extern']['error'])}
         if not isinstance(body, bytes):
             body = json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
@@ -241,9 +269,9 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
         except (ValueError, KeyError, TypeError) as e:
             self.close_connection = True
-            self.reply(400, {'error': f'Ungültige Anfrage: {e}'})
+            self.reply(400, {'error': f'{"Invalid request" if self.english() else "Ungültige Anfrage"}: {e}'})
         except Exception as e:
-            log('Fehler:', self.command, path, repr(e))
+            log(say('Fehler:', 'Error:'), self.command, path, repr(e))
             self.close_connection = True
             self.reply(500, {'error': 'Interner Fehler'})
 
@@ -251,6 +279,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def static(self, path):
         name = path.lstrip('/') or 'index.html'
+        if name == 'config.js':
+            return self.reply(200, f'self.APP_LANG={json.dumps(LANG)};'.encode(), TYPES['.js'])
         f = APP / name
         if not re.fullmatch(r'[\w-]+(\.[\w-]+)+', name) or not f.is_file():
             return self.reply(404, {'error': 'Nicht gefunden'})
@@ -346,12 +376,13 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     if not PASSWORD:
-        log('FEHLER: STAMMBAUM_PASSWORT ist nicht gesetzt. Bitte in der .env eintragen.')
+        log(say('FEHLER: STAMMBAUM_PASSWORT ist nicht gesetzt. Bitte in der .env eintragen.', 'ERROR: STAMMBAUM_PASSWORT (the login password) is not set. Please add it to .env.'))
         sys.exit(1)
     open_db()
     threading.Thread(target=scheduler, daemon=True).start()
-    log(f'Stammbaum läuft auf Port {PORT}, Daten in {DATA}, zweites Sicherungsziel: {EXTERN_LABEL or EXTERN or "keins"}')
-    srv = ThreadingHTTPServer(('0.0.0.0', PORT), Handler)
+    target = EXTERN_LABEL or EXTERN or say('keins', 'none')
+    log(say(f'Stammbaum läuft auf Port {PORT}, Daten in {DATA}, zweites Sicherungsziel: {target}', f'Family tree running on port {PORT}, data in {DATA}, second backup target: {target}'))
+    srv = ThreadingHTTPServer((BIND, PORT), Handler)
     srv.daemon_threads = True
     import signal
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=srv.shutdown).start())

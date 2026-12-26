@@ -2,6 +2,7 @@
 (() => {
 'use strict';
 const TL = TreeLayout;
+const { tr, locale: LOC, lang: LANG } = I18N;
 const CW = TL.DEFAULTS.cardW, CH = TL.DEFAULTS.cardH;
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9,7 +10,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 /* ================= Daten ================= */
 let doc = emptyDoc();
-function emptyDoc() { return { persons: {}, unions: {}, photos: {}, meta: { name: 'Unser Stammbaum' } }; }
+function emptyDoc() { return { persons: {}, unions: {}, photos: {}, meta: { name: tr('Unser Stammbaum', 'Our family tree') } }; }
 const view = { showRel: false, mode: 'all', kind: 'family', focus: null, up: 99, down: 99, collateral: false, layout: 'auto', list: false, folds: [], sort: 'last', desc: false, q: '' };
 let selected = null;
 let current = { g: { persons: [], unions: [] }, nodes: {}, edges: { paths: [], dots: [] } };
@@ -17,7 +18,7 @@ const cam = { x: 0, y: 0, k: 1 };
 
 const yr = (s) => { const m = /(\d{4})/.exec(s || ''); return m ? m[1] : (s || '').trim(); };
 const isDead = (p) => !!(p.death || p.dead);
-const fullName = (p) => [p.first, p.last].filter(Boolean).join(' ') || 'Unbenannt';
+const fullName = (p) => [p.first, p.last].filter(Boolean).join(' ') || tr('Unbenannt', 'Unnamed');
 const initials = (p) => (((p.first || '')[0] || '') + ((p.last || '')[0] || '')).toUpperCase() || '?';
 const gcls = (p) => ({ m: 'g-m', f: 'g-f', d: 'g-d' }[p.gender] || '');
 function lifeSpan(p) {
@@ -31,11 +32,11 @@ function ageText(p) {
   const b = parseInt(yr(p.birth), 10);
   if (!b) return '';
   const d = parseInt(yr(p.death), 10);
-  if (d) return `${d - b} Jahre`;
+  if (d) return `${d - b} ${tr('Jahre', 'years')}`;
   if (isDead(p)) return '';
-  return `${new Date().getFullYear() - b} Jahre`;
+  return `${new Date().getFullYear() - b} ${tr('Jahre', 'years')}`;
 }
-const byName = (a, b) => fullName(doc.persons[a]).localeCompare(fullName(doc.persons[b]), 'de');
+const byName = (a, b) => fullName(doc.persons[a]).localeCompare(fullName(doc.persons[b]), LANG);
 const personList = () => Object.keys(doc.persons).sort(byName);
 const unionsOf = (pid) => Object.values(doc.unions).filter((u) => u.a === pid || u.b === pid);
 const otherOf = (u, pid) => (u.a === pid ? u.b : u.a);
@@ -88,19 +89,19 @@ function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-const fileBase = () => `${(doc.meta.name || 'Stammbaum').replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-') || 'Stammbaum'}-${new Date().toLocaleDateString('sv-SE')}`;
+const fileBase = () => `${(doc.meta.name || tr('Stammbaum', 'Family-tree')).replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-') || tr('Stammbaum', 'Family-tree')}-${new Date().toLocaleDateString('sv-SE')}`;
 function saveFile() {
   const used = new Set(Object.values(doc.persons).map((p) => p.photo));
   const photos = Object.fromEntries(Object.entries(doc.photos).filter(([k]) => used.has(k)));
   download(new Blob([JSON.stringify({ format: 'stammbaum', version: 2, ...doc, photos })], { type: 'application/json' }), fileBase() + '.json');
-  toast('Sicherungsdatei heruntergeladen');
+  toast(tr('Sicherungsdatei heruntergeladen', 'Backup file downloaded'));
 }
-function saveCsv() { download(new Blob([Csv.toCsv(doc)], { type: 'text/csv;charset=utf-8' }), fileBase() + '.csv'); toast('CSV heruntergeladen (ohne Fotos)'); }
+function saveCsv() { download(new Blob([Csv.toCsv(doc)], { type: 'text/csv;charset=utf-8' }), fileBase() + '.csv'); toast(tr('CSV heruntergeladen (ohne Fotos)', 'CSV downloaded (without photos)')); }
 
 /** Ersetzt den ganzen Stammbaum; vorher wird auf dem Server gesichert. */
 async function replaceDoc(next, label, msg) {
   if (Object.keys(doc.persons).length) {
-    try { await Store.backup(label); } catch (e) { alert(`Abgebrochen: Vorher konnte keine Sicherung angelegt werden (${e.message}).`); return false; }
+    try { await Store.backup(label); } catch (e) { alert(tr(`Abgebrochen: Vorher konnte keine Sicherung angelegt werden (${e.message}).`, `Cancelled: no backup could be created first (${e.message}).`)); return false; }
   }
   pushUndo(); doc = next; selected = null; view.mode = 'all'; view.focus = null; view.folds = []; view.list = false; saveFolds();
   $('#treeName').value = doc.meta.name;
@@ -113,12 +114,12 @@ async function openFile(file) {
   try {
     const text = await file.text();
     if (/\.csv$/i.test(file.name)) d = Csv.fromCsv(text); else d = JSON.parse(text);
-    if (!d.persons) throw new Error('Kein Stammbaum');
-  } catch (e) { alert(`Diese Datei konnte nicht gelesen werden: ${e.message}`); return; }
+    if (!d.persons) throw new Error(tr('Kein Stammbaum', 'Not a family tree'));
+  } catch (e) { alert(tr(`Diese Datei konnte nicht gelesen werden: ${e.message}`, `This file could not be read: ${e.message}`)); return; }
   const n = Object.keys(doc.persons).length;
-  if (n && !confirm(`Den aktuellen Stammbaum (${n} Personen) durch „${file.name}“ (${Object.keys(d.persons).length} Personen) ersetzen? Der jetzige Stand wird vorher gesichert.`)) return;
+  if (n && !confirm(tr(`Den aktuellen Stammbaum (${n} Personen) durch „${file.name}“ (${Object.keys(d.persons).length} Personen) ersetzen? Der jetzige Stand wird vorher gesichert.`, `Replace the current family tree (${n} people) with “${file.name}” (${Object.keys(d.persons).length} people)? The current state is backed up first.`))) return;
   if (!d.meta || !d.meta.name) d.meta = { ...(d.meta || {}), name: doc.meta.name };
-  await replaceDoc(normalize(d), 'vor Datei öffnen', `${Object.keys(d.persons).length} Personen geladen`);
+  await replaceDoc(normalize(d), 'vor Datei öffnen', tr(`${Object.keys(d.persons).length} Personen geladen`, `${Object.keys(d.persons).length} people loaded`));
 }
 
 /* ================= Layout & Rendern ================= */
@@ -170,10 +171,10 @@ function warnIndex() {
 /** Knöpfe zum Auf- und Zuklappen von Vorfahren (oben) und Nachkommen (unten). */
 function foldHTML(id, kids) {
   let s = '';
-  for (const [dir, has, what] of [['up', doc.persons[id].parentUnion, 'Vorfahren'], ['down', kids.has(id), 'Nachkommen']]) {
+  for (const [dir, has, what] of [['up', doc.persons[id].parentUnion, tr('Vorfahren', 'ancestors')], ['down', kids.has(id), tr('Nachkommen', 'descendants')]]) {
     const n = current.hidden.get(id + ':' + dir);
-    if (n) s += `<button class="fold ${dir} on" data-fold="${dir}" title="${what} aufklappen (${n} ausgeblendet)" aria-label="${what} aufklappen">+${n}</button>`;
-    else if (has) s += `<button class="fold ${dir}" data-fold="${dir}" title="${what} einklappen" aria-label="${what} einklappen">−</button>`;
+    if (n) s += `<button class="fold ${dir} on" data-fold="${dir}" title="${tr(`${what} aufklappen (${n} ausgeblendet)`, `Expand ${what} (${n} hidden)`)}" aria-label="${tr(`${what} aufklappen`, `Expand ${what}`)}">+${n}</button>`;
+    else if (has) s += `<button class="fold ${dir}" data-fold="${dir}" title="${tr(`${what} einklappen`, `Collapse ${what}`)}" aria-label="${tr(`${what} einklappen`, `Collapse ${what}`)}">−</button>`;
   }
   return s;
 }
@@ -195,7 +196,7 @@ function cardHTML(p, badge) {
   const img = p.photo && doc.photos[p.photo];
   const place = p.birthPlace || p.job || '';
   return `<div class="av">${img ? `<img src="${img}" alt="" draggable="false">` : esc(initials(p))}</div>
-<div class="tx"><span class="fn">${esc(p.first || (p.last ? '' : 'Unbenannt'))}</span><span class="ln2">${esc(p.last || ' ')}</span><span class="dt">${esc(lifeSpan(p)) || ' '}</span>${place ? `<span class="pl">${esc(place)}</span>` : ''}</div>${badge ? `<i class="rb">${esc(badge)}</i>` : ''}`;
+<div class="tx"><span class="fn">${esc(p.first || (p.last ? '' : tr('Unbenannt', 'Unnamed')))}</span><span class="ln2">${esc(p.last || ' ')}</span><span class="dt">${esc(lifeSpan(p)) || ' '}</span>${place ? `<span class="pl">${esc(place)}</span>` : ''}</div>${badge ? `<i class="rb">${esc(badge)}</i>` : ''}`;
 }
 function render(opts = {}) {
   compute();
@@ -215,7 +216,7 @@ function render(opts = {}) {
     if (!el) { el = document.createElement('div'); el.dataset.id = p.id; cardEls.set(p.id, el); cards.appendChild(el); el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; }
     const cls = `card ${gcls(p)}${isDead(p) ? ' dead' : ''}${selected === p.id ? ' sel' : ''}${view.mode === 'person' && view.focus === p.id ? ' focus' : ''}${hl && view.mode === 'all' && !hl.has(p.id) ? ' dim' : ''}`;
     if (el.className !== cls) el.className = cls;
-    const html = cardHTML(p, showRel && p.id !== selected ? Relation.short(doc, selected, p.id).replace(' Grades', ' Gr.').replace(/ \(angeheiratet\)/, '*') : (showRel && p.id === selected ? 'Ausgang' : '')) + foldHTML(p.id, kidSet);
+    const html = cardHTML(p, showRel && p.id !== selected ? Relation.short(doc, selected, p.id).replace(' Grades', ' Gr.').replace(/ \((angeheiratet|by marriage)\)/, '*') : (showRel && p.id === selected ? tr('Ausgang', 'Start') : '')) + foldHTML(p.id, kidSet);
     if (el._h !== html) { el.innerHTML = html; el._h = html; }
     el.dataset.warn = warnMap.get(p.id) || '';
     el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
@@ -246,8 +247,8 @@ function render(opts = {}) {
     const h = hl ? (inHl(u.a) && inHl(u.b) ? ' hl' : (view.mode === 'all' ? ' dim' : '')) : '';
     s += `<circle class="dot${h}" cx="${d.x}" cy="${d.y}" r="${u.kind === 'ehe' || !u.kind ? 6 : 4.5}"/>`;
     const sym = (!u.kind || u.kind === 'ehe' || u.kind === 'geschieden' || u.kind === 'verwitwet') ? '⚭' : u.kind === 'verlobt' ? '○' : '♡';
-    if (u.date) s += `<text class="ul${h}" x="${d.x}" y="${d.y - 11}"><title>${esc((u.kind === 'ehe' || !u.kind ? 'Heirat ' : 'Seit ') + u.date)}</title>${sym} ${esc(yr(u.date))}</text>`;
-    if (u.endDate) s += `<text class="ul${h}" x="${d.x}" y="${d.y + 20}"><title>${esc((u.kind === 'geschieden' ? 'Scheidung ' : u.kind === 'verwitwet' ? 'Tod des Partners ' : 'Trennung ') + u.endDate)}</title>${u.kind === 'verwitwet' ? '†' : '⚮'} ${esc(yr(u.endDate))}</text>`;
+    if (u.date) s += `<text class="ul${h}" x="${d.x}" y="${d.y - 11}"><title>${esc((u.kind === 'ehe' || !u.kind ? tr('Heirat ', 'Married ') : tr('Seit ', 'Since ')) + u.date)}</title>${sym} ${esc(yr(u.date))}</text>`;
+    if (u.endDate) s += `<text class="ul${h}" x="${d.x}" y="${d.y + 20}"><title>${esc((u.kind === 'geschieden' ? tr('Scheidung ', 'Divorced ') : u.kind === 'verwitwet' ? tr('Tod des Partners ', 'Partner died ') : tr('Trennung ', 'Separated ')) + u.endDate)}</title>${u.kind === 'verwitwet' ? '†' : '⚮'} ${esc(yr(u.endDate))}</text>`;
   }
   svg.innerHTML = s;
   if (opts.animate) { svg.style.opacity = 0; clearTimeout(render.t2); render.t2 = setTimeout(() => (svg.style.opacity = 1), 420); }
@@ -260,27 +261,27 @@ function render(opts = {}) {
 }
 
 function renderEmpty() {
-  $('#empty').innerHTML = `<div class="box"><h2>Dein Stammbaum ist noch leer</h2><p>Lege die erste Person an – von dort aus fügst du Eltern, Partner und Kinder hinzu. Die Anordnung übernimmt das Programm.</p><div class="row"><button class="btn primary" data-e="first">Erste Person anlegen</button><button class="btn" data-e="demo">Beispiel ansehen</button><button class="btn" data-e="open">Datei öffnen</button></div></div>`;
+  $('#empty').innerHTML = `<div class="box"><h2>${tr('Dein Stammbaum ist noch leer', 'Your family tree is still empty')}</h2><p>${tr('Lege die erste Person an – von dort aus fügst du Eltern, Partner und Kinder hinzu. Die Anordnung übernimmt das Programm.', 'Create the first person, then add parents, partners and children from there. The program takes care of the layout.')}</p><div class="row"><button class="btn primary" data-e="first">${tr('Erste Person anlegen', 'Create first person')}</button><button class="btn" data-e="demo">${tr('Beispiel ansehen', 'View example')}</button><button class="btn" data-e="open">${tr('Datei öffnen', 'Open file')}</button></div></div>`;
 }
 
 function updateStatus() {
   const total = Object.keys(doc.persons).length;
   const S = Store.S;
-  const st = S.state === 'fail' ? `<span class="warn">Nicht gespeichert: ${esc(S.error)}. Änderungen bleiben hier im Browser und werden nachgeholt.</span>` : S.state === 'dirty' ? 'Speichert …' : 'Gespeichert ✓';
-  $('#status').innerHTML = `<b>${total}</b> Personen · ${!view.list && current.g.persons.length !== total ? `<b>${view.mode === 'person' && view.kind === 'fan' ? fanCount : current.g.persons.length}</b> sichtbar · ` : ''}${st}`;
+  const st = S.state === 'fail' ? `<span class="warn">${tr('Nicht gespeichert', 'Not saved')}: ${esc(S.error)}. ${tr('Änderungen bleiben hier im Browser und werden nachgeholt.', 'Changes stay in this browser and will be sent later.')}</span>` : S.state === 'dirty' ? tr('Speichert …', 'Saving …') : tr('Gespeichert ✓', 'Saved ✓');
+  $('#status').innerHTML = `<b>${total}</b> ${tr('Personen', 'people')} · ${!view.list && current.g.persons.length !== total ? `<b>${view.mode === 'person' && view.kind === 'fan' ? fanCount : current.g.persons.length}</b> ${tr('sichtbar', 'visible')} · ` : ''}${st}`;
 }
 function renderViewbar() {
   const vb = $('#viewbar'), person = view.mode === 'person' && !view.list;
   const cur = view.list ? 'list' : person ? view.kind : 'all';
   for (const b of document.querySelectorAll('#viewSeg button')) { b.classList.toggle('on', b.dataset.v === cur); b.setAttribute('aria-pressed', b.dataset.v === cur); }
-  const sel = (id, v) => `<select id="${id}">${[[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [99, 'alle']].map(([a, b]) => `<option value="${a}"${v === a ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
+  const sel = (id, v) => `<select id="${id}">${[[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [99, tr('alle', 'all')]].map(([a, b]) => `<option value="${a}"${v === a ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
   let h = '';
   if (person) {
-    const k = view.kind, title = { family: 'Stammbaum von', anc: 'Vorfahren von', desc: 'Nachkommen von', fan: 'Ahnenfächer von' }[k];
-    h += `<button class="chipview" id="vbPick" title="Andere Person wählen">${title} <b>${esc(fullName(doc.persons[view.focus]))}</b> ▾</button>`;
-    h += `<div class="opts">${k !== 'desc' ? `<label>Vorfahren ${sel('vbUp', view.up)}</label>` : ''}${k === 'family' || k === 'desc' ? `<label>Nachkommen ${sel('vbDown', view.down)}</label>` : ''}${k === 'family' ? `<label><input type="checkbox" id="vbCol"${view.collateral ? ' checked' : ''}> Onkel, Tanten, Cousins</label>` : ''}</div>`;
+    const k = view.kind, title = { family: tr('Stammbaum von', 'Family tree of'), anc: tr('Vorfahren von', 'Ancestors of'), desc: tr('Nachkommen von', 'Descendants of'), fan: tr('Ahnenfächer von', 'Fan chart of') }[k];
+    h += `<button class="chipview" id="vbPick" title="${tr('Andere Person wählen', 'Choose another person')}">${title} <b>${esc(fullName(doc.persons[view.focus]))}</b> ▾</button>`;
+    h += `<div class="opts">${k !== 'desc' ? `<label>${tr('Vorfahren', 'Ancestors')} ${sel('vbUp', view.up)}</label>` : ''}${k === 'family' || k === 'desc' ? `<label>${tr('Nachkommen', 'Descendants')} ${sel('vbDown', view.down)}</label>` : ''}${k === 'family' ? `<label><input type="checkbox" id="vbCol"${view.collateral ? ' checked' : ''}> ${tr('Onkel, Tanten, Cousins', 'Uncles, aunts, cousins')}</label>` : ''}</div>`;
   }
-  if (!view.list && view.kind !== 'fan' && current.hidden.size) h += `<button class="btn" id="vbUnfold">Alles aufklappen</button>`;
+  if (!view.list && view.kind !== 'fan' && current.hidden.size) h += `<button class="btn" id="vbUnfold">${tr('Alles aufklappen', 'Expand all')}</button>`;
   if (vb._h !== h) { vb.innerHTML = h; vb._h = h; }
   vb.hidden = !h;
 }
@@ -291,30 +292,30 @@ function renderFan() {
   const T = dark ? { ink: '#ece8dc', muted: '#a9a594', line: '#5b594d', card: '#232624', bg: '#171918' } : { ink: '#2a2823', muted: '#6f6959', line: '#a79c84', card: '#fffdf8', bg: '#f4efe4' };
   const f = Fan.draw(doc, view.focus, view.up, T, 'var(--serif)', 'var(--sans)');
   fanCount = f.persons;
-  const none = f.persons === 1 ? '<p class="mini">Für diese Person sind noch keine Eltern eingetragen.</p>' : '';
-  $('#flat').innerHTML = `<div class="fanbox"><svg viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="Ahnenfächer">${f.inner}</svg>${none}</div>`;
+  const none = f.persons === 1 ? `<p class="mini">${tr('Für diese Person sind noch keine Eltern eingetragen.', 'No parents have been entered for this person yet.')}</p>` : '';
+  $('#flat').innerHTML = `<div class="fanbox"><svg viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="${tr('Ahnenfächer', 'Fan chart')}">${f.inner}</svg>${none}</div>`;
   const e = selected && $(`#flat [data-id="${CSS.escape(selected)}"]`); if (e) e.classList.add('sel');
 }
 /* ---------- Personenliste ---------- */
 const parentsText = (p) => { const u = doc.unions[p.parentUnion]; return u ? [u.a, u.b].filter(Boolean).map((x) => fullName(doc.persons[x])).join(' & ') : ''; };
 const COLS = [
-  ['last', 'Nachname', (p) => p.last], ['first', 'Vorname', (p) => p.first], ['maiden', 'Geburtsname', (p) => p.maiden],
-  ['birth', 'Geboren', (p) => p.birth, (p) => TL.dateNum(p.birth) || 0], ['birthPlace', 'Ort', (p) => p.birthPlace], ['death', 'Gestorben', (p) => p.death || (p.dead ? '†' : ''), (p) => TL.dateNum(p.death) || (p.dead ? 1 : 0)],
-  ['parents', 'Eltern', parentsText], ['partner', 'Partner', (p) => unionsOf(p.id).map((u) => otherOf(u, p.id)).filter(Boolean).map((x) => fullName(doc.persons[x])).join(', ')],
-  ['kids', 'Kinder', (p) => unionsOf(p.id).reduce((n, u) => n + childrenOf(u.id).length, 0) || '', (p) => unionsOf(p.id).reduce((n, u) => n + childrenOf(u.id).length, 0)],
+  ['last', tr('Nachname', 'Last name'), (p) => p.last], ['first', tr('Vorname', 'First name'), (p) => p.first], ['maiden', tr('Geburtsname', 'Birth name'), (p) => p.maiden],
+  ['birth', tr('Geboren', 'Born'), (p) => p.birth, (p) => TL.dateNum(p.birth) || 0], ['birthPlace', tr('Ort', 'Place'), (p) => p.birthPlace], ['death', tr('Gestorben', 'Died'), (p) => p.death || (p.dead ? '†' : ''), (p) => TL.dateNum(p.death) || (p.dead ? 1 : 0)],
+  ['parents', tr('Eltern', 'Parents'), parentsText], ['partner', 'Partner', (p) => unionsOf(p.id).map((u) => otherOf(u, p.id)).filter(Boolean).map((x) => fullName(doc.persons[x])).join(', ')],
+  ['kids', tr('Kinder', 'Children'), (p) => unionsOf(p.id).reduce((n, u) => n + childrenOf(u.id).length, 0) || '', (p) => unionsOf(p.id).reduce((n, u) => n + childrenOf(u.id).length, 0)],
 ];
 function renderList() {
   const box = $('#flat');
-  if (!$('#lq', box)) box.innerHTML = `<div class="listbox"><div class="lhead"><input id="lq" type="search" placeholder="Liste filtern: Name, Ort, Jahr, Beruf …" autocomplete="off"><span id="ln" class="mini"></span></div><div class="ltab"><table><thead></thead><tbody></tbody></table></div></div>`;
+  if (!$('#lq', box)) box.innerHTML = `<div class="listbox"><div class="lhead"><input id="lq" type="search" placeholder="${tr('Liste filtern: Name, Ort, Jahr, Beruf …', 'Filter list: name, place, year, job …')}" autocomplete="off"><span id="ln" class="mini"></span></div><div class="ltab"><table><thead></thead><tbody></tbody></table></div></div>`;
   const q = view.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const rows = Object.values(doc.persons).map((p) => ({ p, c: COLS.map((c) => String(c[2](p) ?? '')) })).filter((x) => { const t = (x.c.join(' ') + ' ' + x.p.job + ' ' + x.p.notes).toLowerCase(); return q.every((w) => t.includes(w)); });
   const i = COLS.findIndex((c) => c[0] === view.sort), num = COLS[i][3];
-  rows.sort((a, b) => (num ? num(a.p) - num(b.p) : (a.c[i] === '') - (b.c[i] === '') || a.c[i].localeCompare(b.c[i], 'de')) * (view.desc ? -1 : 1) || byName(a.p.id, b.p.id));
+  rows.sort((a, b) => (num ? num(a.p) - num(b.p) : (a.c[i] === '') - (b.c[i] === '') || a.c[i].localeCompare(b.c[i], LANG)) * (view.desc ? -1 : 1) || byName(a.p.id, b.p.id));
   $('thead', box).innerHTML = `<tr>${COLS.map((c) => `<th aria-sort="${c[0] === view.sort ? (view.desc ? 'descending' : 'ascending') : 'none'}"><button data-sort="${c[0]}">${c[1]}${c[0] === view.sort ? (view.desc ? ' ↓' : ' ↑') : ''}</button></th>`).join('')}</tr>`;
-  $('tbody', box).innerHTML = rows.map((x) => `<tr data-id="${esc(x.p.id)}" tabindex="0"${x.p.id === selected ? ' class="on"' : ''}>${x.c.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${COLS.length}">Keine Person gefunden.</td></tr>`;
-  $('#ln', box).textContent = `${rows.length} von ${Object.keys(doc.persons).length}`;
+  $('tbody', box).innerHTML = rows.map((x) => `<tr data-id="${esc(x.p.id)}" tabindex="0"${x.p.id === selected ? ' class="on"' : ''}>${x.c.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${COLS.length}">${tr('Keine Person gefunden.', 'No person found.')}</td></tr>`;
+  $('#ln', box).textContent = `${rows.length} ${tr('von', 'of')} ${Object.keys(doc.persons).length}`;
 }
-function updateLayoutSeg() { $('#btnFree').textContent = view.layout === 'free' ? 'Automatisch anordnen lassen' : 'Karten frei verschieben'; }
+function updateLayoutSeg() { $('#btnFree').textContent = view.layout === 'free' ? tr('Automatisch anordnen lassen', 'Arrange automatically') : tr('Karten frei verschieben', 'Move cards freely'); }
 
 /* ================= Kamera ================= */
 function applyCam() {
@@ -376,14 +377,14 @@ function select(id, o = {}) {
 /* ================= Dialoge ================= */
 function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="dlg">${html}</div>`; m.hidden = false; return m; }
 function closeModal() { $('#modal').hidden = true; $('#modal').innerHTML = ''; render(); }
-function pickPerson({ title, exclude = new Set(), newLabel = '＋ Neue Person anlegen', allowNew = true }) {
+function pickPerson({ title, exclude = new Set(), newLabel = tr('＋ Neue Person anlegen', '＋ Create new person'), allowNew = true }) {
   return new Promise((res) => {
-    const m = modal(`<h3>${esc(title)}</h3><input id="mq" placeholder="Vorhandene Person suchen …" autocomplete="off"><div class="list" id="ml"></div><div class="foot"><button class="btn" id="mc">Abbrechen</button>${allowNew === false ? '' : `<button class="btn primary" id="mn">${esc(newLabel)}</button>`}</div>`);
+    const m = modal(`<h3>${esc(title)}</h3><input id="mq" placeholder="${tr('Vorhandene Person suchen …', 'Search existing person …')}" autocomplete="off"><div class="list" id="ml"></div><div class="foot"><button class="btn" id="mc">${tr('Abbrechen', 'Cancel')}</button>${allowNew === false ? '' : `<button class="btn primary" id="mn">${esc(newLabel)}</button>`}</div>`);
     const done = (v) => { m.onclick = null; document.removeEventListener('keydown', key, true); closeModal(); res(v); };
     const fill = () => {
       const q = $('#mq').value.trim().toLowerCase();
       const ids = personList().filter((id) => !exclude.has(id) && (!q || fullName(doc.persons[id]).toLowerCase().includes(q) || (doc.persons[id].birthPlace || '').toLowerCase().includes(q))).slice(0, 60);
-      $('#ml').innerHTML = ids.length ? ids.map((id) => { const p = doc.persons[id]; return `<button data-id="${id}">${esc(fullName(p))} <small>${esc(lifeSpan(p))} ${esc(p.birthPlace || '')}</small></button>`; }).join('') : '<p class="mini" style="padding:8px">Keine passende Person gefunden.</p>';
+      $('#ml').innerHTML = ids.length ? ids.map((id) => { const p = doc.persons[id]; return `<button data-id="${id}">${esc(fullName(p))} <small>${esc(lifeSpan(p))} ${esc(p.birthPlace || '')}</small></button>`; }).join('') : '<p class="mini" style="padding:8px">' + tr('Keine passende Person gefunden.', 'No matching person found.') + '</p>';
     };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } if (e.key === 'Enter') { const b = $('#ml button'); if (b) done({ id: b.dataset.id }); } };
     document.addEventListener('keydown', key, true);
@@ -395,7 +396,7 @@ function pickPerson({ title, exclude = new Set(), newLabel = '＋ Neue Person an
 }
 function chooseOption(title, options) {
   return new Promise((res) => {
-    const m = modal(`<h3>${esc(title)}</h3><div class="list">${options.map((o, i) => `<button data-i="${i}">${esc(o.label)}</button>`).join('')}</div><div class="foot"><button class="btn" id="mc">Abbrechen</button></div>`);
+    const m = modal(`<h3>${esc(title)}</h3><div class="list">${options.map((o, i) => `<button data-i="${i}">${esc(o.label)}</button>`).join('')}</div><div class="foot"><button class="btn" id="mc">${tr('Abbrechen', 'Cancel')}</button></div>`);
     const done = (v) => { document.removeEventListener('keydown', key, true); closeModal(); res(v); };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
     document.addEventListener('keydown', key, true);
@@ -438,7 +439,7 @@ async function askEnded(pid, partnerId) {
   const res = [];
   for (const u of open) {
     const o = otherOf(u, pid), n = fullName(doc.persons[o]);
-    const v = await chooseOption(`Was ist mit der Beziehung zu ${n}?`, [{ label: 'Geschieden', value: 'geschieden' }, { label: 'Getrennt', value: 'getrennt' }, { label: `${n} ist verstorben`, value: 'verwitwet' }, { label: 'Nichts ändern', value: 'keep' }]);
+    const v = await chooseOption(tr(`Was ist mit der Beziehung zu ${n}?`, `What about the relationship with ${n}?`), [{ label: tr('Geschieden', 'Divorced'), value: 'geschieden' }, { label: tr('Getrennt', 'Separated'), value: 'getrennt' }, { label: tr(`${n} ist verstorben`, `${n} has died`), value: 'verwitwet' }, { label: tr('Nichts ändern', 'Change nothing'), value: 'keep' }]);
     if (!v) return null;
     if (v !== 'keep') res.push([u.id, v, o]);
   }
@@ -449,17 +450,17 @@ async function askCouple(parentId, childName) {
   const pairs = unionsOf(parentId).filter((u) => u.b != null);
   if (!pairs.length) return 'single';
   const n = fullName(doc.persons[parentId]);
-  return chooseOption(`Eltern von ${childName}`, [...pairs.map((u) => ({ label: `${n} & ${fullName(doc.persons[otherOf(u, parentId)])}`, value: u.id })), { label: `Nur ${n} (anderer Elternteil unbekannt oder folgt noch)`, value: 'single' }]);
+  return chooseOption(tr(`Eltern von ${childName}`, `Parents of ${childName}`), [...pairs.map((u) => ({ label: `${n} & ${fullName(doc.persons[otherOf(u, parentId)])}`, value: u.id })), { label: tr(`Nur ${n} (anderer Elternteil unbekannt oder folgt noch)`, `Only ${n} (other parent unknown or to be added)`), value: 'single' }]);
 }
 async function addRelation(kind, pid) {
   const me = doc.persons[pid];
-  const titles = { parent: 'Elternteil hinzufügen', partner: 'Partner/in hinzufügen', child: 'Kind hinzufügen', sibling: 'Geschwister hinzufügen' };
+  const titles = { parent: tr('Elternteil hinzufügen', 'Add parent'), partner: tr('Partner/in hinzufügen', 'Add partner'), child: tr('Kind hinzufügen', 'Add child'), sibling: tr('Geschwister hinzufügen', 'Add sibling') };
   const pu = me.parentUnion && doc.unions[me.parentUnion];
-  if (kind === 'parent' && pu && pu.a && pu.b && ![pu.a, pu.b].some((x) => Link.isPlaceholder(doc.persons[x]))) { toast('Diese Person hat bereits zwei Eltern eingetragen'); return; }
+  if (kind === 'parent' && pu && pu.a && pu.b && ![pu.a, pu.b].some((x) => Link.isPlaceholder(doc.persons[x]))) { toast(tr('Diese Person hat bereits zwei Eltern eingetragen', 'This person already has two parents')); return; }
   const pick = await pickPerson({ title: titles[kind], exclude: blockedFor(pid, kind) });
   if (!pick) return;
   let id = pick.id; const fresh = !!pick.create;
-  const known = fresh ? 'der neuen Person' : fullName(doc.persons[id]);
+  const known = fresh ? tr('der neuen Person', 'the new person') : fullName(doc.persons[id]);
   // alle Fragen vorab, damit ein Abbruch nichts halb verändert
   let couple, ended = [], share = [];
   if (kind === 'child') {
@@ -477,7 +478,7 @@ async function addRelation(kind, pid) {
     for (const [who, o] of [[pid, known], ...(fresh ? [] : [[id, fullName(me)]])]) {
       for (const u of unionsOf(who).filter((x) => x.b == null)) {
         const kids = childrenOf(u.id); if (!kids.length) continue;
-        const v = await chooseOption(`Ist ${fresh ? 'die neue Person' : o} auch Elternteil von ${kids.map((k) => fullName(doc.persons[k])).join(', ')}?`, [{ label: 'Ja, gemeinsame Kinder', value: 'yes' }, { label: 'Nein, aus einer anderen Beziehung', value: 'no' }]);
+        const v = await chooseOption(tr(`Ist ${fresh ? 'die neue Person' : o} auch Elternteil von ${kids.map((k) => fullName(doc.persons[k])).join(', ')}?`, `Is ${fresh ? 'the new person' : o} also a parent of ${kids.map((k) => fullName(doc.persons[k])).join(', ')}?`), [{ label: tr('Ja, gemeinsame Kinder', 'Yes, shared children'), value: 'yes' }, { label: tr('Nein, aus einer anderen Beziehung', 'No, from another relationship'), value: 'no' }]);
         if (!v) return; if (v === 'yes') share.push(u.id);
       }
     }
@@ -504,12 +505,12 @@ async function addRelation(kind, pid) {
 /* ---------- Verbindungsvorschläge ---------- */
 function suggestDialog() {
   const list = Link.suggest(doc), skip = new Set();
-  const m = modal(`<h3>Verbindungen vervollständigen</h3><p class="mini" id="sgI"></p><div class="list" id="sg"></div><div class="foot"><button class="btn primary" id="sgx">Schließen</button></div>`);
+  const m = modal(`<h3>${tr('Verbindungen vervollständigen', 'Complete connections')}</h3><p class="mini" id="sgI"></p><div class="list" id="sg"></div><div class="foot"><button class="btn primary" id="sgx">${tr('Schließen', 'Close')}</button></div>`);
   m.firstChild.style.width = 'min(680px,94vw)';
   const draw = () => {
     const open = list.filter((x) => !skip.has(x));
-    $('#sgI').textContent = open.length ? 'Das Programm hat Lücken und mögliche Dopplungen gefunden. Geändert wird nur, was du übernimmst.' : 'Keine offenen Vorschläge. Alle erkennbaren Verbindungen sind eingetragen.';
-    $('#sg').innerHTML = open.map((x) => `<div class="union sg"><div><b>${esc(x.text)}</b><div class="mini">${esc(x.why)}</div></div><div><button class="btn primary" data-y="${list.indexOf(x)}">Übernehmen</button><button class="btn" data-n="${list.indexOf(x)}">Nein</button></div></div>`).join('');
+    $('#sgI').textContent = open.length ? tr('Das Programm hat Lücken und mögliche Dopplungen gefunden. Geändert wird nur, was du übernimmst.', 'The program found gaps and possible duplicates. Only what you accept is changed.') : tr('Keine offenen Vorschläge. Alle erkennbaren Verbindungen sind eingetragen.', 'No open suggestions. All detectable connections are entered.');
+    $('#sg').innerHTML = open.map((x) => `<div class="union sg"><div><b>${esc(x.text)}</b><div class="mini">${esc(x.why)}</div></div><div><button class="btn primary" data-y="${list.indexOf(x)}">${tr('Übernehmen', 'Accept')}</button><button class="btn" data-n="${list.indexOf(x)}">${tr('Nein', 'No')}</button></div></div>`).join('');
   };
   draw();
   $('#sg').onclick = (e) => {
@@ -517,7 +518,7 @@ function suggestDialog() {
     const x = list[+(b.dataset.y ?? b.dataset.n)]; skip.add(x);
     if (b.dataset.y) {
       pushUndo(); let r;
-      try { r = Link.apply(doc, x); } catch { r = { ok: false, error: 'Durch eine andere Änderung überholt' }; }
+      try { r = Link.apply(doc, x); } catch { r = { ok: false, error: tr('Durch eine andere Änderung überholt', 'Outdated by another change') }; }
       if (r.ok) { if (selected && !doc.persons[selected]) selected = null; changed({ panel: true }); } else { undoStack.pop(); updateUndoButtons(); toast(r.error); }
     }
     draw();
@@ -525,15 +526,15 @@ function suggestDialog() {
   $('#sgx').onclick = closeModal; m.onclick = (e) => { if (e.target === m) closeModal(); };
 }
 async function mergeDialog(id) {
-  const p = await pickPerson({ title: `Welcher Eintrag ist ebenfalls ${fullName(doc.persons[id])}?`, exclude: new Set([id]), allowNew: false });
-  if (!p || !confirm(`„${fullName(doc.persons[p.id])}“ mit „${fullName(doc.persons[id])}“ zusammenführen? Angaben, Eltern, Partner und Kinder werden übernommen.`)) return;
+  const p = await pickPerson({ title: tr(`Welcher Eintrag ist ebenfalls ${fullName(doc.persons[id])}?`, `Which entry is also ${fullName(doc.persons[id])}?`), exclude: new Set([id]), allowNew: false });
+  if (!p || !confirm(tr(`„${fullName(doc.persons[p.id])}“ mit „${fullName(doc.persons[id])}“ zusammenführen? Angaben, Eltern, Partner und Kinder werden übernommen.`, `Merge “${fullName(doc.persons[p.id])}” with “${fullName(doc.persons[id])}”? Details, parents, partners and children are carried over.`))) return;
   pushUndo(); const r = Link.mergePersons(doc, id, p.id);
   if (!r.ok) { undoStack.pop(); updateUndoButtons(); alert(r.error); return; }
-  changed({ panel: true, animate: true }); toast('Zusammengeführt');
+  changed({ panel: true, animate: true }); toast(tr('Zusammengeführt', 'Merged'));
 }
 function deletePerson(id) {
   const p = doc.persons[id]; if (!p) return;
-  if (!confirm(`„${fullName(p)}“ wirklich löschen?`)) return;
+  if (!confirm(tr(`„${fullName(p)}“ wirklich löschen?`, `Really delete “${fullName(p)}”?`))) return;
   pushUndo();
   for (const u of unionsOf(id)) {
     if (u.a === id) { u.a = u.b; u.b = null; } else u.b = null;
@@ -547,7 +548,7 @@ function deletePerson(id) {
 }
 function removeUnion(uid_) {
   const u = doc.unions[uid_];
-  if (childrenOf(uid_).length) { toast('Die Verbindung hat gemeinsame Kinder und kann nicht entfernt werden'); return; }
+  if (childrenOf(uid_).length) { toast(tr('Die Verbindung hat gemeinsame Kinder und kann nicht entfernt werden', 'This connection has shared children and cannot be removed')); return; }
   pushUndo(); delete doc.unions[uid_];
   changed({ panel: true, animate: true });
 }
@@ -564,15 +565,15 @@ function setPhoto(pid, file) {
     const id = 'ph' + uid(); doc.photos[id] = c.toDataURL('image/jpeg', 0.86);
     pushUndo(); doc.persons[pid].photo = id; changed({ panel: true });
   };
-  img.onerror = () => toast('Bild konnte nicht gelesen werden');
+  img.onerror = () => toast(tr('Bild konnte nicht gelesen werden', 'Image could not be read'));
   img.src = url;
 }
 
 /* ================= Verwandtschaft ================= */
 async function relationDialog(aId) {
   if (!Object.keys(doc.persons).length) return;
-  if (!aId) { const a = await pickPerson({ title: 'Erste Person wählen', newLabel: '', allowNew: false }); if (!a) return; aId = a.id; }
-  const b = await pickPerson({ title: `Wie ist ${fullName(doc.persons[aId])} verwandt mit …?`, exclude: new Set([aId]), allowNew: false });
+  if (!aId) { const a = await pickPerson({ title: tr('Erste Person wählen', 'Choose the first person'), newLabel: '', allowNew: false }); if (!a) return; aId = a.id; }
+  const b = await pickPerson({ title: tr(`Wie ist ${fullName(doc.persons[aId])} verwandt mit …?`, `How is ${fullName(doc.persons[aId])} related to …?`), exclude: new Set([aId]), allowNew: false });
   if (!b) return;
   showRelation(aId, b.id);
 }
@@ -580,12 +581,12 @@ function showRelation(a, b) {
   const A = doc.persons[a], B = doc.persons[b];
   const fwd = Relation.relate(doc, a, b).items, back = Relation.relate(doc, b, a).items;
   const rows = fwd.map((x) => {
-    const deg = x.degree ? `<div class="mini">Verwandtschaft <b>${x.degree}. Grades</b> · ${x.line}${x.note ? ' · ' + esc(x.note) : ''}${x.group === 'Blutsverwandt' && x.i > 0 && x.j > 0 ? ` · ${x.full ? 'volle' : 'halbe'} Verwandtschaft` : ''}</div>` : `<div class="mini">${esc(x.group)}</div>`;
-    const com = x.common ? `<div class="mini">Gemeinsame${x.common.length > 1 ? '' : 'r'} Vorfahr${x.common.length > 1 ? 'en' : ''}: ${x.common.map((id) => esc(fullName(doc.persons[id]))).join(' &amp; ')}${x.i && x.j ? ` (${x.i} bzw. ${x.j} Generation${x.i === 1 && x.j === 1 ? '' : 'en'} darüber)` : ''}</div>` : '';
+    const deg = x.degree ? `<div class="mini">${tr(`Verwandtschaft <b>${x.degree}. Grades</b>`, `Degree of kinship: <b>${x.degree}</b>`)} · ${x.line}${x.note ? ' · ' + esc(x.note) : ''}${x.group === 'Blutsverwandt' && x.i > 0 && x.j > 0 ? ` · ${x.full ? tr('volle Verwandtschaft', 'full blood') : tr('halbe Verwandtschaft', 'half blood')}` : ''}</div>` : `<div class="mini">${esc({ Partner: 'Partner', Stief: tr('Stief', 'Step'), Angeheiratet: tr('Angeheiratet', 'By marriage') }[x.group] || x.group)}</div>`;
+    const com = x.common ? `<div class="mini">${tr(`Gemeinsame${x.common.length > 1 ? '' : 'r'} Vorfahr${x.common.length > 1 ? 'en' : ''}`, `Common ancestor${x.common.length > 1 ? 's' : ''}`)}: ${x.common.map((id) => esc(fullName(doc.persons[id]))).join(' &amp; ')}${x.i && x.j ? tr(` (${x.i} bzw. ${x.j} Generation${x.i === 1 && x.j === 1 ? '' : 'en'} darüber)`, ` (${x.i} and ${x.j} generation${x.i === 1 && x.j === 1 ? '' : 's'} above)`) : ''}</div>` : '';
     return `<div class="union"><div style="font:600 17px var(--serif)">${esc(Relation.sentence(doc, a, b, x.label))}</div>${deg}${com}</div>`;
-  }).join('') || '<div class="union">Zwischen diesen beiden Personen ist im Stammbaum keine Verwandtschaft eingetragen.</div>';
-  const rev = back.length ? `<p class="mini">Umgekehrt: ${back.map((x) => esc(Relation.sentence(doc, b, a, x.label))).join(' · ')}</p>` : '';
-  const m = modal(`<h3>Verwandtschaft</h3><div class="list" style="padding:0 6px">${rows}${rev}</div><div class="foot"><button class="btn" id="rShow">Auf Karten anzeigen</button><button class="btn primary" id="rOk">Schließen</button></div>`);
+  }).join('') || `<div class="union">${tr('Zwischen diesen beiden Personen ist im Stammbaum keine Verwandtschaft eingetragen.', 'The tree has no relationship between these two people.')}</div>`;
+  const rev = back.length ? `<p class="mini">${tr('Umgekehrt', 'The other way round')}: ${back.map((x) => esc(Relation.sentence(doc, b, a, x.label))).join(' · ')}</p>` : '';
+  const m = modal(`<h3>${tr('Verwandtschaft', 'Relationship')}</h3><div class="list" style="padding:0 6px">${rows}${rev}</div><div class="foot"><button class="btn" id="rShow">${tr('Auf Karten anzeigen', 'Show on cards')}</button><button class="btn primary" id="rOk">${tr('Schließen', 'Close')}</button></div>`);
   $('#rOk').onclick = closeModal; m.onclick = (e) => { if (e.target === m) closeModal(); };
   $('#rShow').onclick = () => { closeModal(); view.showRel = true; select(a); setTimeout(() => centerOn(b, 0.8), 40); };
 }
@@ -594,8 +595,8 @@ function showRelation(a, b) {
 function checkDialog() {
   const ws = Checks.run(doc, true);
   const cnt = (l) => ws.filter((w) => w.level === l).length;
-  const m = modal(`<h3>Plausibilitätsprüfung</h3><p class="mini">${ws.length ? `<b>${cnt('fehler')}</b> Fehler · <b>${cnt('warnung')}</b> Warnungen · <b>${cnt('hinweis')}</b> Hinweise – Eintrag anklicken, um zur Person zu springen.` : 'Alles in Ordnung – keine Auffälligkeiten gefunden. 🎉'}</p>
-<div class="list" id="cl">${ws.map((w, i) => `<button data-i="${i}" class="warnrow ${w.level}">${w.level === 'fehler' ? '⛔' : w.level === 'warnung' ? '⚠️' : 'ℹ️'} ${esc(w.text)}</button>`).join('')}</div><div class="foot"><button class="btn primary" id="clx">Schließen</button></div>`);
+  const m = modal(`<h3>${tr('Plausibilitätsprüfung', 'Data check')}</h3><p class="mini">${ws.length ? tr(`<b>${cnt('fehler')}</b> Fehler · <b>${cnt('warnung')}</b> Warnungen · <b>${cnt('hinweis')}</b> Hinweise – Eintrag anklicken, um zur Person zu springen.`, `Errors: <b>${cnt('fehler')}</b> · Warnings: <b>${cnt('warnung')}</b> · Notes: <b>${cnt('hinweis')}</b> – click an entry to jump to the person.`) : tr('Alles in Ordnung – keine Auffälligkeiten gefunden. 🎉', 'All good – nothing unusual found. 🎉')}</p>
+<div class="list" id="cl">${ws.map((w, i) => `<button data-i="${i}" class="warnrow ${w.level}">${w.level === 'fehler' ? '⛔' : w.level === 'warnung' ? '⚠️' : 'ℹ️'} ${esc(w.text)}</button>`).join('')}</div><div class="foot"><button class="btn primary" id="clx">${tr('Schließen', 'Close')}</button></div>`);
   m.firstChild.classList.add('wide'); m.firstChild.style.width = 'min(720px,94vw)';
   $('#cl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const w = ws[+b.dataset.i]; closeModal(); goTo(w.ids[0]); };
   $('#clx').onclick = closeModal; m.onclick = (e) => { if (e.target === m) closeModal(); };
@@ -604,23 +605,23 @@ function checkDialog() {
 /* ================= Sicherungen ================= */
 async function backupDialog() {
   let info;
-  try { info = (await Store.api('backups')).data; } catch (e) { alert(`Sicherungen sind gerade nicht erreichbar: ${e.message}`); return; }
-  const fmt = (t) => new Date(t).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  try { info = (await Store.api('backups')).data; } catch (e) { alert(tr(`Sicherungen sind gerade nicht erreichbar: ${e.message}`, `Backups are not available right now: ${e.message}`)); return; }
+  const fmt = (t) => new Date(t).toLocaleString(LOC, { dateStyle: 'medium', timeStyle: 'short' });
   const x = info.extern, same = !x.target || /^\.\//.test(x.target);
-  const ext = !x.configured ? '<span class="warn">Kein zweites Ziel eingerichtet.</span>' : x.ok === false ? `<span class="warn">Zweites Ziel nicht erreichbar (${esc(x.error)}). Wird alle 5 Minuten erneut versucht.</span>` : `Kopie im zweiten Ziel ${x.target ? `<b>${esc(x.target)}</b>` : ''}${x.last ? `, zuletzt geprüft ${esc(fmt(x.last))}` : ''}.${same ? ' <span class="warn">Das liegt noch auf demselben Server. In der .env kannst du unter BACKUP_ZIEL z. B. dein NAS eintragen.</span>' : ''}`;
-  const m = modal(`<h3>Sicherungen</h3><p class="mini">Jede Nacht ab ${info.hour} Uhr automatisch, wenn sich etwas geändert hat, und vor jedem Ersetzen des Stammbaums. ${ext}</p>
-<div class="list" id="bl">${info.items.map((it, i) => `<div class="union sg"><div><b>${esc(fmt(it.time))}</b><div class="mini">${esc({ 'vor-neu': 'vor dem Leeren', 'vor-beispiel': 'vor dem Laden des Beispiels', 'vor-datei-oeffnen': 'vor dem Öffnen einer Datei', 'vor-wiederherstellung': 'vor einer Wiederherstellung', 'vor-grosser-loeschung': 'vor einer großen Löschung' }[it.label] || it.label)} · ${(it.size / 1024).toLocaleString('de-DE', { maximumFractionDigits: 0 })} KB</div></div><div><button class="btn" data-dl="${i}">Herunterladen</button><button class="btn" data-re="${i}">Wiederherstellen</button></div></div>`).join('') || '<p class="mini" style="padding:8px">Noch keine Sicherungen vorhanden.</p>'}</div>
-<div class="foot"><button class="btn" id="bn">Jetzt sichern</button><button class="btn primary" id="bx">Schließen</button></div>`);
+  const ext = !x.configured ? `<span class="warn">${tr('Kein zweites Ziel eingerichtet.', 'No second target set up.')}</span>` : x.ok === false ? `<span class="warn">${tr(`Zweites Ziel nicht erreichbar (${esc(x.error)}). Wird alle 5 Minuten erneut versucht.`, `Second target not reachable (${esc(x.error)}). Retrying every 5 minutes.`)}</span>` : `${tr('Kopie im zweiten Ziel', 'Copy in the second target')} ${x.target ? `<b>${esc(x.target)}</b>` : ''}${x.last ? `, ${tr('zuletzt geprüft', 'last checked')} ${esc(fmt(x.last))}` : ''}.${same ? ` <span class="warn">${tr('Das liegt noch auf demselben Server. In der .env kannst du unter BACKUP_ZIEL z. B. dein NAS eintragen.', 'This is still on the same server. Set BACKUP_ZIEL in .env, for example to your NAS.')}</span>` : ''}`;
+  const m = modal(`<h3>${tr('Sicherungen', 'Backups')}</h3><p class="mini">${tr(`Jede Nacht ab ${info.hour} Uhr automatisch, wenn sich etwas geändert hat, und vor jedem Ersetzen des Stammbaums.`, `Automatically every night from ${info.hour}:00 if something changed, and before the family tree is replaced.`)} ${ext}</p>
+<div class="list" id="bl">${info.items.map((it, i) => `<div class="union sg"><div><b>${esc(fmt(it.time))}</b><div class="mini">${esc({ automatisch: tr('automatisch', 'automatic'), manuell: tr('manuell', 'manual'), 'vor-neu': tr('vor dem Leeren', 'before clearing'), 'vor-beispiel': tr('vor dem Laden des Beispiels', 'before loading the example'), 'vor-datei-oeffnen': tr('vor dem Öffnen einer Datei', 'before opening a file'), 'vor-wiederherstellung': tr('vor einer Wiederherstellung', 'before a restore'), 'vor-grosser-loeschung': tr('vor einer großen Löschung', 'before a large deletion') }[it.label] || it.label)} · ${(it.size / 1024).toLocaleString(LOC, { maximumFractionDigits: 0 })} KB</div></div><div><button class="btn" data-dl="${i}">${tr('Herunterladen', 'Download')}</button><button class="btn" data-re="${i}">${tr('Wiederherstellen', 'Restore')}</button></div></div>`).join('') || `<p class="mini" style="padding:8px">${tr('Noch keine Sicherungen vorhanden.', 'No backups yet.')}</p>`}</div>
+<div class="foot"><button class="btn" id="bn">${tr('Jetzt sichern', 'Back up now')}</button><button class="btn primary" id="bx">${tr('Schließen', 'Close')}</button></div>`);
   m.firstChild.style.width = 'min(660px,94vw)';
   $('#bx').onclick = closeModal; m.onclick = (e) => { if (e.target === m) closeModal(); };
-  $('#bn').onclick = async () => { try { const n = await Store.backup('manuell'); toast(n ? 'Sicherung angelegt' : 'Der Stammbaum ist noch leer'); setTimeout(backupDialog, 400); } catch (e) { alert(`Sicherung fehlgeschlagen: ${e.message}`); } };
+  $('#bn').onclick = async () => { try { const n = await Store.backup('manuell'); toast(n ? tr('Sicherung angelegt', 'Backup created') : tr('Der Stammbaum ist noch leer', 'The family tree is still empty')); setTimeout(backupDialog, 400); } catch (e) { alert(tr(`Sicherung fehlgeschlagen: ${e.message}`, `Backup failed: ${e.message}`)); } };
   $('#bl').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const it = info.items[+(b.dataset.dl ?? b.dataset.re)];
     let d; try { d = (await Store.api('backups/' + it.name)).data; } catch (err) { alert(err.message); return; }
     if (b.dataset.dl) return download(new Blob([JSON.stringify(d)], { type: 'application/json' }), it.name);
-    if (!confirm(`Stand vom ${fmt(it.time)} (${Object.keys(d.persons).length} Personen) wiederherstellen? Der jetzige Stand wird vorher gesichert.`)) return;
-    closeModal(); await replaceDoc(normalize(d), 'vor Wiederherstellung', 'Sicherung wiederhergestellt');
+    if (!confirm(tr(`Stand vom ${fmt(it.time)} (${Object.keys(d.persons).length} Personen) wiederherstellen? Der jetzige Stand wird vorher gesichert.`, `Restore the state of ${fmt(it.time)} (${Object.keys(d.persons).length} people)? The current state is backed up first.`))) return;
+    closeModal(); await replaceDoc(normalize(d), 'vor Wiederherstellung', tr('Sicherung wiederhergestellt', 'Backup restored'));
   };
 }
 
@@ -628,22 +629,22 @@ async function backupDialog() {
 async function bookDialog(pid) {
   if (!Object.keys(doc.persons).length) return;
   const P0 = pid && doc.persons[pid];
-  const m = modal(`<h3>Familienbuch (A4)</h3><div class="exp"><div class="expc">
-<label class="f">Umfang<select id="kWho"><option value="">Gesamter Stammbaum</option>${P0 ? `<option value="1" selected>Stammbaum von ${esc(fullName(P0))}</option>` : ''}</select></label>
-${P0 ? '<label class="chk"><input type="checkbox" id="kCol" checked> Onkel, Tanten &amp; Cousins aufnehmen</label>' : ''}
-<label class="f">Titel<input id="kTitle" value="${esc(P0 && P0.last ? 'Familie ' + P0.last : doc.meta.name || 'Unser Stammbaum')}"></label>
-<label class="f">Untertitel<input id="kSub" placeholder="z. B. Weihnachten 2026"></label>
-<label class="chk"><input type="checkbox" id="kNotes" checked> Notizen abdrucken</label>
-<label class="f">Stil<select id="kTheme"><option value="paper">Papier (cremefarben)</option><option value="white">Weiß (sparsam drucken)</option></select></label>
-<div id="kInfo" class="mini"></div><div class="row2"><button class="btn primary" id="kPrint">Drucken / als PDF sichern</button></div>
-<p class="mini">Im Druckdialog A4 wählen, Ränder „Keine“ und Hintergrundgrafiken einschalten.</p><button class="btn" id="kClose">Schließen</button></div>
-<div class="expp"><iframe id="kF" title="Vorschau"></iframe></div></div>`);
+  const m = modal(`<h3>${tr('Familienbuch (A4)', 'Family book (A4)')}</h3><div class="exp"><div class="expc">
+<label class="f">${tr('Umfang', 'Scope')}<select id="kWho"><option value="">${tr('Gesamter Stammbaum', 'Whole family tree')}</option>${P0 ? `<option value="1" selected>${tr('Stammbaum von', 'Family tree of')} ${esc(fullName(P0))}</option>` : ''}</select></label>
+${P0 ? `<label class="chk"><input type="checkbox" id="kCol" checked> ${tr('Onkel, Tanten &amp; Cousins aufnehmen', 'Include uncles, aunts &amp; cousins')}</label>` : ''}
+<label class="f">${tr('Titel', 'Title')}<input id="kTitle" value="${esc(P0 && P0.last ? tr('Familie ' + P0.last, P0.last + ' family') : doc.meta.name || tr('Unser Stammbaum', 'Our family tree'))}"></label>
+<label class="f">${tr('Untertitel', 'Subtitle')}<input id="kSub" placeholder="${tr('z. B. Weihnachten 2026', 'e.g. Christmas 2026')}"></label>
+<label class="chk"><input type="checkbox" id="kNotes" checked> ${tr('Notizen abdrucken', 'Print notes')}</label>
+<label class="f">${tr('Stil', 'Style')}<select id="kTheme"><option value="paper">${tr('Papier (cremefarben)', 'Paper (cream)')}</option><option value="white">${tr('Weiß (sparsam drucken)', 'White (saves ink)')}</option></select></label>
+<div id="kInfo" class="mini"></div><div class="row2"><button class="btn primary" id="kPrint">${tr('Drucken / als PDF sichern', 'Print / save as PDF')}</button></div>
+<p class="mini">${tr('Im Druckdialog A4 wählen, Ränder „Keine“ und Hintergrundgrafiken einschalten.', 'In the print dialog choose A4, margins “None” and turn on background graphics.')}</p><button class="btn" id="kClose">${tr('Schließen', 'Close')}</button></div>
+<div class="expp"><iframe id="kF" title="${tr('Vorschau', 'Preview')}"></iframe></div></div>`);
   m.firstChild.classList.add('wide');
   const draw = () => {
-    const o = { focus: $('#kWho').value ? pid : null, collateral: $('#kCol') ? $('#kCol').checked : true, title: $('#kTitle').value || 'Stammbaum', sub: $('#kSub').value, notes: $('#kNotes').checked, theme: $('#kTheme').value };
+    const o = { focus: $('#kWho').value ? pid : null, collateral: $('#kCol') ? $('#kCol').checked : true, title: $('#kTitle').value || tr('Stammbaum', 'Family tree'), sub: $('#kSub').value, notes: $('#kNotes').checked, theme: $('#kTheme').value };
     if ($('#kCol')) $('#kCol').disabled = !o.focus;
     const r = Book.render($('#kF').contentDocument, doc, o);
-    $('#kInfo').innerHTML = `<b>${r.pages}</b> Seiten · ${r.persons} Personen${r.overview ? '' : '<br>Die Gesamtübersicht entfällt, weil sie auf A4 unlesbar klein wäre.'}`;
+    $('#kInfo').innerHTML = `<b>${r.pages}</b> ${tr('Seiten', 'pages')} · ${r.persons} ${tr('Personen', 'people')}${r.overview ? '' : '<br>' + tr('Die Gesamtübersicht entfällt, weil sie auf A4 unlesbar klein wäre.', 'The overview chart is left out because it would be too small to read on A4.')}`;
   };
   { const f = $('#kF'), k = Math.min(1, f.parentElement.clientWidth / 840); f.style.cssText = `width:815px;height:${Math.round(innerHeight * 0.66 / k)}px;transform:scale(${k});transform-origin:0 0;margin-bottom:${-Math.round(innerHeight * 0.66 / k * (1 - k))}px`; f.parentElement.style.overflow = 'hidden'; }
   let t; m.querySelectorAll('input,select').forEach((e) => e.addEventListener('input', () => { clearTimeout(t); t = setTimeout(draw, 200); }));
@@ -656,50 +657,50 @@ ${P0 ? '<label class="chk"><input type="checkbox" id="kCol" checked> Onkel, Tant
 const exportState = { kind: 'tree', up: 4, down: 2, siblings: true, collateral: false, size: 'A4', orient: 'auto', theme: 'paper' };
 async function posterDialog(pid) {
   if (!Object.keys(doc.persons).length) return;
-  if (!pid) { const r = await pickPerson({ title: 'Für welche Person soll das Poster entstehen?', allowNew: false }); if (!r) return; pid = r.id; }
+  if (!pid) { const r = await pickPerson({ title: tr('Für welche Person soll das Poster entstehen?', 'Which person should the poster be for?'), allowNew: false }); if (!r) return; pid = r.id; }
   const P0 = doc.persons[pid];
   const st = exportState;
-  const depth = (id, v) => `<select id="${id}">${[[0, 'keine'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [99, 'alle']].map(([a, b]) => `<option value="${a}"${v === a ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
-  const m = modal(`<h3>Poster / Druck – ${esc(fullName(P0))}</h3>
+  const depth = (id, v) => `<select id="${id}">${[[0, tr('keine', 'none')], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [99, tr('alle', 'all')]].map(([a, b]) => `<option value="${a}"${v === a ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
+  const m = modal(`<h3>${tr('Poster / Druck', 'Poster / print')} – ${esc(fullName(P0))}</h3>
 <div class="exp"><div class="expc">
-<label class="f">Darstellung<select id="xKind"><option value="tree">Stammbaum</option><option value="fan"${st.kind === 'fan' ? ' selected' : ''}>Ahnenfächer (nur Vorfahren)</option><option value="all">Gesamter Stammbaum (alle Personen)</option></select></label>
-<label class="f">Titel<input id="xTitle" value="${esc('Stammbaum ' + (P0.last ? 'der Familie ' + P0.last : 'von ' + fullName(P0)))}"></label>
-<label class="f">Untertitel<input id="xSub" placeholder="z. B. Ausgang: ${esc(fullName(P0))}"></label>
-<div class="grid"><label class="f">Vorfahren (Generationen)${depth('xUp', st.up)}</label><label class="f">Nachkommen (Generationen)${depth('xDown', st.down)}</label></div>
-<label class="chk"><input type="checkbox" id="xSib"${st.siblings ? ' checked' : ''}> Geschwister zeigen</label>
-<label class="chk"><input type="checkbox" id="xCol"${st.collateral ? ' checked' : ''}> Onkel, Tanten &amp; Cousins zeigen</label>
-<div class="grid"><label class="f">Papier<select id="xSize"><option value="A4"${st.size === 'A4' ? ' selected' : ''}>A4</option><option value="A3"${st.size === 'A3' ? ' selected' : ''}>A3</option></select></label>
-<label class="f">Ausrichtung<select id="xOri"><option value="auto">automatisch</option><option value="land">Querformat</option><option value="port">Hochformat</option></select></label></div>
-<label class="f">Stil<select id="xTheme"><option value="paper">Papier (cremefarben)</option><option value="white">Weiß (sparsam drucken)</option></select></label>
+<label class="f">${tr('Darstellung', 'Chart type')}<select id="xKind"><option value="tree">${tr('Stammbaum', 'Family tree')}</option><option value="fan"${st.kind === 'fan' ? ' selected' : ''}>${tr('Ahnenfächer (nur Vorfahren)', 'Fan chart (ancestors only)')}</option><option value="all">${tr('Gesamter Stammbaum (alle Personen)', 'Whole family tree (everyone)')}</option></select></label>
+<label class="f">${tr('Titel', 'Title')}<input id="xTitle" value="${esc(tr('Stammbaum ' + (P0.last ? 'der Familie ' + P0.last : 'von ' + fullName(P0)), P0.last ? 'The ' + P0.last + ' family tree' : 'Family tree of ' + fullName(P0)))}"></label>
+<label class="f">${tr('Untertitel', 'Subtitle')}<input id="xSub" placeholder="${tr('z. B. Ausgang', 'e.g. Starting with')}: ${esc(fullName(P0))}"></label>
+<div class="grid"><label class="f">${tr('Vorfahren (Generationen)', 'Ancestors (generations)')}${depth('xUp', st.up)}</label><label class="f">${tr('Nachkommen (Generationen)', 'Descendants (generations)')}${depth('xDown', st.down)}</label></div>
+<label class="chk"><input type="checkbox" id="xSib"${st.siblings ? ' checked' : ''}> ${tr('Geschwister zeigen', 'Show siblings')}</label>
+<label class="chk"><input type="checkbox" id="xCol"${st.collateral ? ' checked' : ''}> ${tr('Onkel, Tanten &amp; Cousins zeigen', 'Show uncles, aunts &amp; cousins')}</label>
+<div class="grid"><label class="f">${tr('Papier', 'Paper')}<select id="xSize"><option value="A4"${st.size === 'A4' ? ' selected' : ''}>A4</option><option value="A3"${st.size === 'A3' ? ' selected' : ''}>A3</option></select></label>
+<label class="f">${tr('Ausrichtung', 'Orientation')}<select id="xOri"><option value="auto">${tr('automatisch', 'automatic')}</option><option value="land">${tr('Querformat', 'Landscape')}</option><option value="port">${tr('Hochformat', 'Portrait')}</option></select></label></div>
+<label class="f">${tr('Stil', 'Style')}<select id="xTheme"><option value="paper">${tr('Papier (cremefarben)', 'Paper (cream)')}</option><option value="white">${tr('Weiß (sparsam drucken)', 'White (saves ink)')}</option></select></label>
 <div id="xInfo" class="mini"></div>
-<div class="row2"><button class="btn primary" id="xPdf">Als PDF / Drucken</button></div>
+<div class="row2"><button class="btn primary" id="xPdf">${tr('Als PDF / Drucken', 'PDF / print')}</button></div>
 <div class="row2"><button class="btn" id="xPng">PNG (300 dpi)</button><button class="btn" id="xSvg">SVG</button></div>
-<button class="btn" id="xClose" style="width:100%">Schließen</button></div>
+<button class="btn" id="xClose" style="width:100%">${tr('Schließen', 'Close')}</button></div>
 <div class="expp" id="xPrev"></div></div>`);
   m.firstChild.classList.add('wide');
   $('#xOri').value = st.orient; $('#xTheme').value = st.theme;
   let cur = null;
-  const opts = () => ({ kind: $('#xKind').value, up: +$('#xUp').value, down: +$('#xDown').value, siblings: $('#xSib').checked, collateral: $('#xCol').checked, size: $('#xSize').value, orient: $('#xOri').value, theme: $('#xTheme').value, title: $('#xTitle').value || 'Stammbaum', sub: $('#xSub').value });
+  const opts = () => ({ kind: $('#xKind').value, up: +$('#xUp').value, down: +$('#xDown').value, siblings: $('#xSib').checked, collateral: $('#xCol').checked, size: $('#xSize').value, orient: $('#xOri').value, theme: $('#xTheme').value, title: $('#xTitle').value || tr('Stammbaum', 'Family tree'), sub: $('#xSub').value });
   const refresh = () => {
     const o = opts(); for (const id of ['#xDown', '#xSib', '#xCol']) $(id).disabled = o.kind !== 'tree';
     $('#xUp').disabled = o.kind === 'all';
     Object.assign(st, { kind: o.kind, up: o.up, down: o.down, siblings: o.siblings, collateral: o.collateral, size: o.size, orient: o.orient, theme: o.theme });
-    try { cur = Poster.build(doc, o.kind === 'all' ? null : pid, o); } catch (e) { $('#xPrev').textContent = 'Vorschau nicht möglich: ' + e.message; return; }
+    try { cur = Poster.build(doc, o.kind === 'all' ? null : pid, o); } catch (e) { $('#xPrev').textContent = tr('Vorschau nicht möglich: ', 'Preview not possible: ') + e.message; return; }
     $('#xPrev').innerHTML = cur.svg.replace(/width="[\d.]+mm" height="[\d.]+mm"/, 'style="width:100%;height:auto;display:block"');
     const bad = cur.minPt < 5.5;
-    $('#xInfo').innerHTML = `${cur.persons} Personen · ${cur.rows} Generationen · ${Math.round(cur.mm[0])}×${Math.round(cur.mm[1])} mm<br>Kleinste Schrift ca. <b${bad ? ' style="color:var(--danger)"' : ''}>${cur.minPt.toFixed(1)} pt</b>${bad ? ' – zu klein zum Lesen: ' + (o.kind === 'all' ? 'als SVG im Copyshop groß drucken lassen oder das Familienbuch nehmen' : 'weniger Generationen wählen oder A3 nehmen') : ''}`;
+    $('#xInfo').innerHTML = `${cur.persons} ${tr('Personen', 'people')} · ${cur.rows} ${tr('Generationen', 'generations')} · ${Math.round(cur.mm[0])}×${Math.round(cur.mm[1])} mm<br>${tr('Kleinste Schrift ca.', 'Smallest text approx.')} <b${bad ? ' style="color:var(--danger)"' : ''}>${cur.minPt.toFixed(1)} pt</b>${bad ? tr(' – zu klein zum Lesen: ', ' – too small to read: ') + (o.kind === 'all' ? tr('als SVG im Copyshop groß drucken lassen oder das Familienbuch nehmen', 'print the SVG large at a copy shop or use the family book') : tr('weniger Generationen wählen oder A3 nehmen', 'choose fewer generations or A3')) : ''}`;
   };
   let tmr; const later = () => { clearTimeout(tmr); tmr = setTimeout(refresh, 120); };
   m.querySelectorAll('input,select').forEach((e) => { e.addEventListener('input', later); e.addEventListener('change', later); });
   refresh();
-  const fname = () => (opts().title || 'Stammbaum').replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-') || 'Stammbaum';
+  const fname = () => (opts().title || tr('Stammbaum', 'Family tree')).replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-') || tr('Stammbaum', 'Family-tree');
   const dl = download;
   $('#xSvg').onclick = () => dl(new Blob([cur.svg], { type: 'image/svg+xml' }), fname() + '.svg');
   $('#xPng').onclick = () => {
     const sc = 300 / 25.4, w = Math.round(cur.mm[0] * sc), h = Math.round(cur.mm[1] * sc);
     const img = new Image();
     img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h); c.toBlob((b) => dl(b, fname() + '.png'), 'image/png'); };
-    img.onerror = () => toast('PNG-Erstellung fehlgeschlagen – bitte SVG oder PDF nehmen');
+    img.onerror = () => toast(tr('PNG-Erstellung fehlgeschlagen – bitte SVG oder PDF nehmen', 'PNG creation failed – please use SVG or PDF'));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cur.svg);
   };
   $('#xPdf').onclick = () => {
@@ -710,24 +711,24 @@ async function posterDialog(pid) {
     d.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(o.title)}</title><style>@page{size:${o.size} ${cur.land ? 'landscape' : 'portrait'};margin:0}html,body{margin:0;padding:0}svg{display:block;width:${cur.mm[0]}mm;height:${cur.mm[1]}mm}</style></head><body>${cur.svg}</body></html>`);
     d.close();
     setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }, 400);
-    toast('Im Druckdialog „Als PDF sichern“ wählen · Ränder: keine');
+    toast(tr('Im Druckdialog „Als PDF sichern“ wählen · Ränder: keine', 'Choose “Save as PDF” in the print dialog · margins: none'));
   };
   const done = () => { closeModal(); };
   $('#xClose').onclick = done; m.onclick = (e) => { if (e.target === m) done(); };
 }
 
 /* ================= Seitenleiste ================= */
-const UKINDS = [['ehe', 'Ehe'], ['partner', 'Partnerschaft'], ['verlobt', 'verlobt'], ['geschieden', 'geschieden'], ['getrennt', 'getrennt'], ['verwitwet', 'verwitwet']];
+const UKINDS = [['ehe', tr('Ehe', 'married')], ['partner', tr('Partnerschaft', 'partnership')], ['verlobt', tr('verlobt', 'engaged')], ['geschieden', tr('geschieden', 'divorced')], ['getrennt', tr('getrennt', 'separated')], ['verwitwet', tr('verwitwet', 'widowed')]];
 const FIELDS = [
-  ['first', 'Vorname(n)', 'text', 'full'], ['last', 'Nachname', 'text'], ['maiden', 'Geburtsname', 'text'],
-  ['gender', 'Geschlecht', 'gender'], ['birth', 'Geboren (z. B. 03.05.1950)', 'text'], ['birthPlace', 'Geburtsort', 'text', 'full'],
-  ['death', 'Gestorben', 'text'], ['deathPlace', 'Sterbeort', 'text'], ['dead', 'verstorben (Datum unbekannt)', 'check', 'full'],
-  ['job', 'Beruf', 'text', 'full'], ['notes', 'Notizen', 'area', 'full'],
+  ['first', tr('Vorname(n)', 'First name(s)'), 'text', 'full'], ['last', tr('Nachname', 'Last name'), 'text'], ['maiden', tr('Geburtsname', 'Birth name'), 'text'],
+  ['gender', tr('Geschlecht', 'Gender'), 'gender'], ['birth', tr('Geboren (z. B. 03.05.1950)', 'Born (e.g. 1950-05-03)'), 'text'], ['birthPlace', tr('Geburtsort', 'Place of birth'), 'text', 'full'],
+  ['death', tr('Gestorben', 'Died'), 'text'], ['deathPlace', tr('Sterbeort', 'Place of death'), 'text'], ['dead', tr('verstorben (Datum unbekannt)', 'deceased (date unknown)'), 'check', 'full'],
+  ['job', tr('Beruf', 'Job'), 'text', 'full'], ['notes', tr('Notizen', 'Notes'), 'area', 'full'],
 ];
 function panelWarn(id) {
   const ws = Checks.run(doc, false).filter((w) => w.ids.includes(id));
   if (!ws.length) return '';
-  return `<div class="sec"><h4>Prüfung</h4>${ws.map((w) => `<div class="warnrow ${w.level}">${w.level === 'fehler' ? '⛔' : w.level === 'warnung' ? '⚠️' : 'ℹ️'} ${esc(w.text)}</div>`).join('')}</div>`;
+  return `<div class="sec"><h4>${tr('Prüfung', 'Check')}</h4>${ws.map((w) => `<div class="warnrow ${w.level}">${w.level === 'fehler' ? '⛔' : w.level === 'warnung' ? '⚠️' : 'ℹ️'} ${esc(w.text)}</div>`).join('')}</div>`;
 }
 function chip(id) { const p = doc.persons[id]; return `<button class="chip ${gcls(p)}" data-go="${id}">${esc(fullName(p))}<small>${esc(yr(p.birth))}</small></button>`; }
 function renderPanel() {
@@ -740,7 +741,7 @@ function renderPanel() {
   const img = p.photo && doc.photos[p.photo];
   const fields = FIELDS.map(([k, label, type, cls]) => {
     const c = cls ? ' class="full f"' : ' class="f"';
-    if (type === 'gender') return `<label class="f">${label}<select data-f="gender">${[['', '–'], ['m', 'männlich'], ['f', 'weiblich'], ['d', 'divers']].map(([v, t]) => `<option value="${v}"${p.gender === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    if (type === 'gender') return `<label class="f">${label}<select data-f="gender">${[['', '–'], ['m', tr('männlich', 'male')], ['f', tr('weiblich', 'female')], ['d', tr('divers', 'diverse')]].map(([v, t]) => `<option value="${v}"${p.gender === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
     if (type === 'check') return `<label class="chk full" style="grid-column:1/-1"><input type="checkbox" data-f="dead"${p.dead ? ' checked' : ''}> ${label}</label>`;
     if (type === 'area') return `<label${c.replace('class="', 'class="f ').replace('f f', 'f')}>${label}<textarea data-f="${k}">${esc(p[k])}</textarea></label>`;
     return `<label class="f${cls ? ' full' : ''}">${label}<input data-f="${k}" value="${esc(p[k])}" autocomplete="off"></label>`;
@@ -750,23 +751,23 @@ function renderPanel() {
   const sibs = parentU ? childrenOf(parentU.id).filter((c) => c !== p.id) : [];
   const unions = unionsOf(p.id).map((u) => {
     const o = otherOf(u, p.id); const kids = childrenOf(u.id);
-    return `<div class="union"><div class="uh">${o ? chip(o) : '<span class="mini">Kinder ohne Partner/in</span>'}${o ? `<button class="linkbtn danger" data-rmu="${u.id}">entfernen</button>` : ''}</div>
-${o ? `<div class="grid"><label class="f">Art<select data-u="${u.id}" data-uf="kind">${UKINDS.map(([v, t]) => `<option value="${v}"${(u.kind || 'ehe') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="f">${(u.kind || 'ehe') === 'ehe' || u.kind === 'geschieden' || u.kind === 'verwitwet' ? 'Heirat' : 'Seit'}<input data-u="${u.id}" data-uf="date" value="${esc(u.date || '')}" placeholder="z. B. 1955"></label>${['geschieden', 'getrennt', 'verwitwet'].includes(u.kind) ? `<label class="f full">${u.kind === 'geschieden' ? 'Scheidung' : u.kind === 'getrennt' ? 'Trennung' : 'Tod des Partners'}<input data-u="${u.id}" data-uf="endDate" value="${esc(u.endDate || '')}" placeholder="z. B. 1975"></label>` : ''}</div>` : ''}
-${kids.length ? `<div class="mini" style="margin:8px 0 4px">Kinder</div><div class="rel">${kids.sort(byName).map(chip).join('')}</div>` : ''}</div>`;
+    return `<div class="union"><div class="uh">${o ? chip(o) : `<span class="mini">${tr('Kinder ohne Partner/in', 'Children without partner')}</span>`}${o ? `<button class="linkbtn danger" data-rmu="${u.id}">${tr('entfernen', 'remove')}</button>` : ''}</div>
+${o ? `<div class="grid"><label class="f">${tr('Art', 'Type')}<select data-u="${u.id}" data-uf="kind">${UKINDS.map(([v, t]) => `<option value="${v}"${(u.kind || 'ehe') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="f">${(u.kind || 'ehe') === 'ehe' || u.kind === 'geschieden' || u.kind === 'verwitwet' ? tr('Heirat', 'Married') : tr('Seit', 'Since')}<input data-u="${u.id}" data-uf="date" value="${esc(u.date || '')}" placeholder="${tr('z. B.', 'e.g.')} 1955"></label>${['geschieden', 'getrennt', 'verwitwet'].includes(u.kind) ? `<label class="f full">${u.kind === 'geschieden' ? tr('Scheidung', 'Divorce') : u.kind === 'getrennt' ? tr('Trennung', 'Separation') : tr('Tod des Partners', 'Partner died')}<input data-u="${u.id}" data-uf="endDate" value="${esc(u.endDate || '')}" placeholder="${tr('z. B.', 'e.g.')} 1975"></label>` : ''}</div>` : ''}
+${kids.length ? `<div class="mini" style="margin:8px 0 4px">${tr('Kinder', 'Children')}</div><div class="rel">${kids.sort(byName).map(chip).join('')}</div>` : ''}</div>`;
   }).join('');
-  el.innerHTML = `<button class="x" data-act="close" title="Schließen (Esc)">✕</button>
-<div class="ph ${gcls(p)}" style="--gc:var(--${p.gender || 'n'})"><div class="pic" data-act="photo" title="Foto wählen">${img ? `<img src="${img}" alt="">` : esc(initials(p))}<span>Foto ändern</span></div><div><h3>${esc(fullName(p))}</h3><small>${esc(lifeSpan(p))} ${esc(ageText(p) ? '· ' + ageText(p) : '')}</small>${img ? '<br><button class="linkbtn danger" data-act="rmphoto">Foto entfernen</button>' : ''}</div></div>
-<div class="row2"><button class="btn primary" data-act="tree">Stammbaum dieser Person</button></div><div class="row2"><button class="btn" data-act="fan">Ahnenfächer</button><button class="btn" data-act="center">Im Gesamtbaum</button></div>
-<div class="sec"><h4>Familie hinzufügen</h4><div class="add"><button class="btn" data-add="parent">＋ Elternteil</button><button class="btn" data-add="partner">＋ Partner/in</button><button class="btn" data-add="child">＋ Kind</button><button class="btn" data-add="sibling">＋ Geschwister</button></div></div>
-<div class="sec"><h4>Angaben</h4><div class="grid">${fields}</div></div>
-<div class="sec"><h4>Beziehungen</h4>
-${parents.length ? `<div class="mini">Eltern <button class="linkbtn" data-act="unlink">Verknüpfung lösen</button></div><div class="rel">${parents.map(chip).join('')}</div><label class="f" style="margin-bottom:8px">Abstammung<select data-pt="1">${[['bio', 'leiblich'], ['adopt', 'adoptiert'], ['pflege', 'Pflegekind']].map(([v, t]) => `<option value="${v}"${(p.parentType || 'bio') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : '<div class="mini" style="margin-bottom:8px">Keine Eltern eingetragen</div>'}
-${sibs.length ? `<div class="mini">Geschwister</div><div class="rel">${sibs.sort(byName).map(chip).join('')}</div>` : ''}
-${unions || '<div class="mini">Keine Partner/innen oder Kinder</div>'}</div>
+  el.innerHTML = `<button class="x" data-act="close" title="${tr('Schließen (Esc)', 'Close (Esc)')}">✕</button>
+<div class="ph ${gcls(p)}" style="--gc:var(--${p.gender || 'n'})"><div class="pic" data-act="photo" title="${tr('Foto wählen', 'Choose photo')}">${img ? `<img src="${img}" alt="">` : esc(initials(p))}<span>${tr('Foto ändern', 'Change photo')}</span></div><div><h3>${esc(fullName(p))}</h3><small>${esc(lifeSpan(p))} ${esc(ageText(p) ? '· ' + ageText(p) : '')}</small>${img ? `<br><button class="linkbtn danger" data-act="rmphoto">${tr('Foto entfernen', 'Remove photo')}</button>` : ''}</div></div>
+<div class="row2"><button class="btn primary" data-act="tree">${tr('Stammbaum dieser Person', 'Family tree of this person')}</button></div><div class="row2"><button class="btn" data-act="fan">${tr('Ahnenfächer', 'Fan chart')}</button><button class="btn" data-act="center">${tr('Im Gesamtbaum', 'In full tree')}</button></div>
+<div class="sec"><h4>${tr('Familie hinzufügen', 'Add family')}</h4><div class="add"><button class="btn" data-add="parent">${tr('＋ Elternteil', '＋ Parent')}</button><button class="btn" data-add="partner">${tr('＋ Partner/in', '＋ Partner')}</button><button class="btn" data-add="child">${tr('＋ Kind', '＋ Child')}</button><button class="btn" data-add="sibling">${tr('＋ Geschwister', '＋ Sibling')}</button></div></div>
+<div class="sec"><h4>${tr('Angaben', 'Details')}</h4><div class="grid">${fields}</div></div>
+<div class="sec"><h4>${tr('Beziehungen', 'Relationships')}</h4>
+${parents.length ? `<div class="mini">${tr('Eltern', 'Parents')} <button class="linkbtn" data-act="unlink">${tr('Verknüpfung lösen', 'Unlink')}</button></div><div class="rel">${parents.map(chip).join('')}</div><label class="f" style="margin-bottom:8px">${tr('Abstammung', 'Parentage')}<select data-pt="1">${[['bio', tr('leiblich', 'biological')], ['adopt', tr('adoptiert', 'adopted')], ['pflege', tr('Pflegekind', 'foster child')]].map(([v, t]) => `<option value="${v}"${(p.parentType || 'bio') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : `<div class="mini" style="margin-bottom:8px">${tr('Keine Eltern eingetragen', 'No parents entered')}</div>`}
+${sibs.length ? `<div class="mini">${tr('Geschwister', 'Siblings')}</div><div class="rel">${sibs.sort(byName).map(chip).join('')}</div>` : ''}
+${unions || `<div class="mini">${tr('Keine Partner/innen oder Kinder', 'No partners or children')}</div>`}</div>
 ${panelWarn(p.id)}
-<div class="sec"><h4>Drucken</h4><button class="btn" data-act="poster" style="width:100%">Grafik auf einer Seite (A4 / A3) …</button><button class="btn" data-act="book" style="width:100%;margin-top:6px">Familienbuch dieser Person (A4) …</button></div>
-<div class="sec"><h4>Verwandtschaft</h4><button class="btn" data-act="relcheck" style="width:100%">Verhältnis zu einer Person prüfen …</button><label class="chk" style="margin-top:8px"><input type="checkbox" id="showRel"${view.showRel ? ' checked' : ''}> Verwandtschaft auf allen Karten anzeigen</label></div>
-<div class="sec row2"><button class="btn" data-act="merge">Doppelt? Zusammenführen …</button><button class="btn danger" data-act="delete">Löschen</button></div>`;
+<div class="sec"><h4>${tr('Drucken', 'Print')}</h4><button class="btn" data-act="poster" style="width:100%">${tr('Grafik auf einer Seite (A4 / A3) …', 'One-page chart (A4 / A3) …')}</button><button class="btn" data-act="book" style="width:100%;margin-top:6px">${tr('Familienbuch dieser Person (A4) …', 'Family book of this person (A4) …')}</button></div>
+<div class="sec"><h4>${tr('Verwandtschaft', 'Relationship')}</h4><button class="btn" data-act="relcheck" style="width:100%">${tr('Verhältnis zu einer Person prüfen …', 'Relationship to another person …')}</button><label class="chk" style="margin-top:8px"><input type="checkbox" id="showRel"${view.showRel ? ' checked' : ''}> ${tr('Verwandtschaft auf allen Karten anzeigen', 'Show relationship on all cards')}</label></div>
+<div class="sec row2"><button class="btn" data-act="merge">${tr('Doppelt? Zusammenführen …', 'Duplicate? Merge …')}</button><button class="btn danger" data-act="delete">${tr('Löschen', 'Delete')}</button></div>`;
   if (!wasHidden) el.scrollTop = scroll;
 }
 
@@ -778,7 +779,7 @@ async function setView(v) {
   if (v === 'all') return showAll();
   if (v === 'list') { view.list = true; render(); return; }
   let id = selected || view.focus;
-  if (!id || !doc.persons[id]) { if (!Object.keys(doc.persons).length) return; const p = await pickPerson({ title: 'Für welche Person?', allowNew: false }); if (!p) return; id = p.id; }
+  if (!id || !doc.persons[id]) { if (!Object.keys(doc.persons).length) return; const p = await pickPerson({ title: tr('Für welche Person?', 'For which person?'), allowNew: false }); if (!p) return; id = p.id; }
   showPersonTree(id, v);
 }
 function setLayout(m) {
@@ -787,7 +788,7 @@ function setLayout(m) {
   view.layout = m;
   if (m === 'free') { compute(); pushUndo(); for (const [id, n] of Object.entries(current.nodes)) doc.persons[id].pos = { x: n.x, y: n.y }; }
   changed({ animate: true }); try { localStorage.setItem('stb-layout', m); } catch {}
-  toast(m === 'free' ? 'Frei: Karten lassen sich jetzt verschieben' : 'Auto: Anordnung wird automatisch berechnet');
+  toast(m === 'free' ? tr('Frei: Karten lassen sich jetzt verschieben', 'Free: cards can now be moved') : tr('Auto: Anordnung wird automatisch berechnet', 'Auto: the layout is calculated automatically'));
 }
 function arrangeAll() {
   pushUndo();
@@ -797,19 +798,19 @@ function arrangeAll() {
 
 /* ================= Beispiel ================= */
 function loadDemo() {
-  const prev = doc; doc = emptyDoc(); doc.meta.name = 'Familie Müller (Beispiel)';
+  const prev = doc; doc = emptyDoc(); doc.meta.name = tr('Familie Müller (Beispiel)', 'Müller family (example)');
   const P = (first, last, g, birth, death, place, extra) => newPerson(Object.assign({ first, last, gender: g, birth: String(birth), death: death ? String(death) : '', birthPlace: place || '' }, extra || {}));
   const U = (a, b, kind, date) => { const u = { id: uid(), a, b, kind: kind || 'ehe', date: date ? String(date) : '' }; doc.unions[u.id] = u; return u.id; };
   const C = (u, ...ids) => ids.forEach((i) => (doc.persons[i].parentUnion = u));
-  const heinrich = P('Heinrich', 'Müller', 'm', 1901, 1978, 'Leipzig', { job: 'Tischlermeister' }), anna = P('Anna', 'Weber', 'f', 1905, 1989, 'Dresden', { maiden: 'Weber' });
+  const heinrich = P('Heinrich', 'Müller', 'm', 1901, 1978, 'Leipzig', { job: tr('Tischlermeister', 'Master carpenter') }), anna = P('Anna', 'Weber', 'f', 1905, 1989, 'Dresden', { maiden: 'Weber' });
   const karl = P('Karl', 'Schmidt', 'm', 1898, 1970, 'Halle'), elise = P('Elise', 'Braun', 'f', 1902, 1990, 'Erfurt');
   const u1 = U(heinrich, anna, 'ehe', 1926), u2 = U(karl, elise, 'ehe', 1927);
-  const walter = P('Walter', 'Müller', 'm', 1928, 2005, 'Leipzig', { job: 'Ingenieur' }), ingrid = P('Ingrid', 'Becker', 'f', 1931, '', 'Leipzig', { maiden: 'Müller' }), hans = P('Hans', 'Müller', 'm', 1934, 2012, 'Leipzig');
+  const walter = P('Walter', 'Müller', 'm', 1928, 2005, 'Leipzig', { job: tr('Ingenieur', 'Engineer') }), ingrid = P('Ingrid', 'Becker', 'f', 1931, '', 'Leipzig', { maiden: 'Müller' }), hans = P('Hans', 'Müller', 'm', 1934, 2012, 'Leipzig');
   C(u1, walter, ingrid, hans);
-  const marg = P('Margarete', 'Müller', 'f', 1930, 2018, 'Halle', { maiden: 'Schmidt', job: 'Lehrerin' }), peter = P('Peter', 'Schmidt', 'm', 1933, '', 'Halle');
+  const marg = P('Margarete', 'Müller', 'f', 1930, 2018, 'Halle', { maiden: 'Schmidt', job: tr('Lehrerin', 'Teacher') }), peter = P('Peter', 'Schmidt', 'm', 1933, '', 'Halle');
   C(u2, marg, peter);
   const uw = U(walter, marg, 'ehe', 1955);
-  const thomas = P('Thomas', 'Müller', 'm', 1957, '', 'Leipzig', { job: 'Arzt' }), sabine = P('Sabine', 'Klein', 'f', 1960, '', 'Leipzig', { maiden: 'Müller' }), michael = P('Michael', 'Müller', 'm', 1963, '', 'Berlin');
+  const thomas = P('Thomas', 'Müller', 'm', 1957, '', 'Leipzig', { job: tr('Arzt', 'Doctor') }), sabine = P('Sabine', 'Klein', 'f', 1960, '', 'Leipzig', { maiden: 'Müller' }), michael = P('Michael', 'Müller', 'm', 1963, '', 'Berlin');
   C(uw, thomas, sabine, michael);
   const klaus = P('Klaus', 'Becker', 'm', 1929, 2001, 'Jena'); const ui = U(klaus, ingrid, 'verwitwet', 1956); doc.unions[ui].endDate = '2001';
   const claudia = P('Claudia', 'Hoffmann', 'f', 1958, '', 'Leipzig', { maiden: 'Becker' }), stefan = P('Stefan', 'Becker', 'm', 1961, '', 'Leipzig');
@@ -890,7 +891,7 @@ $('#flat').addEventListener('dblclick', (e) => { const x = e.target.closest('[da
 canvas.addEventListener('mouseover', (e) => {
   const c = e.target.closest('.card'); if (!c || !selected || c.dataset.id === selected) return;
   const r = Relation.relate(doc, selected, c.dataset.id).items;
-  c.title = r.length ? r.map((x) => Relation.sentence(doc, selected, c.dataset.id, x.label)).join('\n') : 'Keine Verwandtschaft eingetragen';
+  c.title = r.length ? r.map((x) => Relation.sentence(doc, selected, c.dataset.id, x.label)).join('\n') : tr('Keine Verwandtschaft eingetragen', 'No relationship entered');
 });
 canvas.addEventListener('dblclick', (e) => { if (e.target.closest('.fold')) return; const c = e.target.closest('.card'); if (c) showPersonTree(c.dataset.id); });
 canvas.addEventListener('wheel', (e) => {
@@ -905,6 +906,7 @@ canvas.addEventListener('wheel', (e) => {
 $('#zIn').onclick = () => { const v = viewport(); camAnim(() => zoomAt(1.3, v.w / 2, v.h / 2)); };
 $('#zOut').onclick = () => { const v = viewport(); camAnim(() => zoomAt(1 / 1.3, v.w / 2, v.h / 2)); };
 $('#zFit').onclick = () => fit(true);
+$('#btnLang').onclick = async () => { try { await Store.flush(); } catch { /* bleibt im Browser-Puffer */ } I18N.set(tr('en', 'de')); };
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
 $('#btnArrange').onclick = arrangeAll;
 $('#btnRel').onclick = () => relationDialog(selected);
@@ -916,7 +918,7 @@ $('#btnTheme').onclick = () => { const r = document.documentElement; const d = r
 $('#treeName').addEventListener('input', (e) => { doc.meta.name = e.target.value; scheduleSave(); });
 
 $('#viewbar').addEventListener('click', async (e) => {
-  if (e.target.closest('#vbPick')) { const p = await pickPerson({ title: 'Für welche Person?', allowNew: false }); if (p) showPersonTree(p.id, view.kind); }
+  if (e.target.closest('#vbPick')) { const p = await pickPerson({ title: tr('Für welche Person?', 'For which person?'), allowNew: false }); if (p) showPersonTree(p.id, view.kind); }
   if (e.target.id === 'vbUnfold') { view.folds = []; saveFolds(); render({ animate: true }); setTimeout(() => fit(true), 30); }
 });
 $('#viewbar').addEventListener('change', (e) => {
@@ -931,11 +933,11 @@ for (const [btn, menu] of [['#btnFile', '#fileMenu'], ['#btnTools', '#toolMenu']
 $('#toolMenu').addEventListener('click', () => { $('#toolMenu').hidden = true; });
 document.addEventListener('click', (e) => { if (!e.target.closest('.menuwrap')) $('#fileMenu').hidden = $('#toolMenu').hidden = true; if (!e.target.closest('.search')) $('#results').hidden = true; });
 async function startNew() {
-  if (Object.keys(doc.persons).length && !confirm('Einen neuen, leeren Stammbaum beginnen? Der aktuelle Stand wird vorher gesichert.')) return;
+  if (Object.keys(doc.persons).length && !confirm(tr('Einen neuen, leeren Stammbaum beginnen? Der aktuelle Stand wird vorher gesichert.', 'Start a new, empty family tree? The current state is backed up first.'))) return;
   await replaceDoc(emptyDoc(), 'vor Neu');
 }
 async function startDemo() {
-  if (Object.keys(doc.persons).length && !confirm('Den aktuellen Stammbaum durch das Beispiel ersetzen? Der aktuelle Stand wird vorher gesichert.')) return;
+  if (Object.keys(doc.persons).length && !confirm(tr('Den aktuellen Stammbaum durch das Beispiel ersetzen? Der aktuelle Stand wird vorher gesichert.', 'Replace the current family tree with the example? The current state is backed up first.'))) return;
   await replaceDoc(loadDemo(), 'vor Beispiel');
 }
 async function firstPerson() {
@@ -955,7 +957,7 @@ function searchFill() {
   const q = sIn.value.trim().toLowerCase(); const box = $('#results');
   if (!q) { box.hidden = true; return; }
   const ids = personList().filter((id) => fullName(doc.persons[id]).toLowerCase().includes(q) || (doc.persons[id].maiden || '').toLowerCase().includes(q)).slice(0, 12);
-  box.innerHTML = ids.length ? ids.map((id, i) => { const p = doc.persons[id]; return `<button data-id="${id}"${i === 0 ? ' class="on"' : ''}>${esc(fullName(p))} <small>${esc(lifeSpan(p))} ${esc(p.birthPlace || '')}</small></button>`; }).join('') : '<div class="mini" style="padding:8px 10px">Niemand gefunden</div>';
+  box.innerHTML = ids.length ? ids.map((id, i) => { const p = doc.persons[id]; return `<button data-id="${id}"${i === 0 ? ' class="on"' : ''}>${esc(fullName(p))} <small>${esc(lifeSpan(p))} ${esc(p.birthPlace || '')}</small></button>`; }).join('') : '<div class="mini" style="padding:8px 10px">' + tr('Niemand gefunden', 'No one found') + '</div>';
   box.hidden = false;
 }
 function goTo(id) {
@@ -1007,7 +1009,7 @@ document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (mod && e.key.toLowerCase() === 'y' && !typing) { e.preventDefault(); redo(); }
-  else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); Store.push(); toast('Wird laufend automatisch gespeichert'); }
+  else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); Store.push(); toast(tr('Wird laufend automatisch gespeichert', 'Everything is saved automatically')); }
   else if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); sIn.focus(); sIn.select(); }
   else if (!typing && e.key === 'Escape') { if (selected) select(null); else if (view.mode === 'person' || view.list) showAll(); }
   else if (!typing && e.key.toLowerCase() === 'f' && !mod) fit(true);
@@ -1019,11 +1021,12 @@ function login() {
   if ($('#login')) return Promise.resolve();
   return new Promise((res) => {
     const d = document.createElement('form'); d.id = 'login';
-    d.innerHTML = '<div class="dlg"><h3>Stammbaum</h3><label class="f">Passwort<input type="password" autocomplete="current-password" required></label><p class="mini warn" role="alert"></p><button class="btn primary">Anmelden</button></div>';
+    d.innerHTML = `<div class="dlg"><h3>${tr('Stammbaum', 'Family Tree')}</h3><label class="f">${tr('Passwort', 'Password')}<input type="password" autocomplete="current-password" required></label><p class="mini warn" role="alert"></p><button class="btn primary">${tr('Anmelden', 'Sign in')}</button><button type="button" class="linkbtn" id="loginLang">${tr('English', 'Deutsch')}</button></div>`;
     document.body.appendChild(d); $('input', d).focus();
+    $('#loginLang', d).onclick = () => I18N.set(tr('en', 'de'));
     d.onsubmit = async (e) => {
       e.preventDefault();
-      try { await Store.api('login', { method: 'POST', body: { password: $('input', d).value } }); d.remove(); res(); } catch (err) { $('.warn', d).textContent = err.message === 'Failed to fetch' ? 'Server nicht erreichbar' : err.message; $('input', d).select(); }
+      try { await Store.api('login', { method: 'POST', body: { password: $('input', d).value } }); d.remove(); res(); } catch (err) { $('.warn', d).textContent = err.message === 'Failed to fetch' ? tr('Server nicht erreichbar', 'Server not reachable') : err.message; $('input', d).select(); }
     };
   });
 }
@@ -1040,7 +1043,7 @@ function login() {
       const typing = document.activeElement && $('#panel').contains(document.activeElement);
       if (document.activeElement !== $('#treeName')) $('#treeName').value = doc.meta.name;
       if (!drag && $('#modal').hidden) render(); if (!typing) renderPanel();
-      toast(conflicts ? 'Änderungen von einem anderen Gerät zusammengeführt. Bei Widersprüchen gilt dein Stand.' : 'Änderungen von einem anderen Gerät übernommen');
+      toast(conflicts ? tr('Änderungen von einem anderen Gerät zusammengeführt. Bei Widersprüchen gilt dein Stand.', 'Merged changes from another device. Where they conflict, your version wins.') : tr('Änderungen von einem anderen Gerät übernommen', 'Applied changes from another device'));
     },
   };
   Store.start(hooks);
@@ -1048,15 +1051,15 @@ function login() {
   while (!loaded) {
     try { loaded = await Store.load(); } catch (e) {
       if (e.status === 401) await login();
-      else { $('#status').innerHTML = '<span class="warn">Server nicht erreichbar. Neuer Versuch …</span>'; await new Promise((r) => setTimeout(r, 3000)); }
+      else { $('#status').innerHTML = `<span class="warn">${tr('Server nicht erreichbar. Neuer Versuch …', 'Server not reachable. Retrying …')}</span>`; await new Promise((r) => setTimeout(r, 3000)); }
     }
   }
   doc = normalize(loaded);
-  $('#treeName').value = doc.meta.name || 'Unser Stammbaum';
+  $('#treeName').value = doc.meta.name || tr('Unser Stammbaum', 'Our family tree');
   updateUndoButtons();
   render();
   setTimeout(() => fit(false), 0);
-  if (Store.isDirty()) { Store.touch(); toast('Nicht übertragene Änderungen vom letzten Mal nachgeholt'); }
+  if (Store.isDirty()) { Store.touch(); toast(tr('Nicht übertragene Änderungen vom letzten Mal nachgeholt', 'Sent changes that were still pending from last time')); }
   window.__stb = { get doc() { return doc; }, view, select, showPersonTree, setView, setLayout, get current() { return current; } };
 })();
 })();

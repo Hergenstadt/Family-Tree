@@ -2,111 +2,164 @@
 
 <img src="app/icon.svg" width="88" alt="">
 
-# Stammbaum · Family Tree
+# Family Tree · Stammbaum
 
-**Dein Familienstammbaum auf deinem eigenen Server. Ohne Cloud, ohne Konto, ohne Tracker.**
+**Your family tree on your own server. No cloud, no account, no tracking.**
 
-[![Lizenz: PolyForm Noncommercial](https://img.shields.io/badge/Lizenz-PolyForm%20Noncommercial-2f6b5a)](LICENSE)
-![Python](https://img.shields.io/badge/Python-nur%20Standardbibliothek-2f6b5a)
-![Docker](https://img.shields.io/badge/Docker-Compose-2f6b5a)
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-2f6b5a)](LICENSE)
+![Python](https://img.shields.io/badge/Python-standard%20library%20only-2f6b5a)
+![Docker](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64%20%7C%20armv7-2f6b5a)
 
-*Self-hosted family tree web app. The user interface is German.*
+**English** · [Deutsch](README.de.md)
 
-![Gesamtansicht](docs/screenshot.png)
+![Overview](docs/en/screenshot.png)
 
 </div>
 
-> Alle Personen in den Bildern sind erfunden.
+> All people in the pictures are invented.
 
-## Ansichten
+## Views
 
-| Stammbaum einer Person | Ahnenfächer |
+| Tree of one person | Ancestor fan |
 |---|---|
-| ![Personenansicht](docs/person.png) | ![Fächeransicht](docs/faecher.png) |
-| **Liste** | **Dunkles Design** |
-| ![Liste](docs/liste.png) | ![Dunkel](docs/dunkel.png) |
+| ![Tree of one person](docs/en/person.png) | ![Ancestor fan](docs/en/fan.png) |
+| **List** | **Dark theme** |
+| ![List](docs/en/list.png) | ![Dark theme](docs/en/dark.png) |
 
-## Funktionen
+## Features
 
-- **Sechs Ansichten:** Gesamt, Person, Vorfahren, Nachkommen, Fächer, Liste
-- **Automatische Anordnung** und Vorschläge für fehlende Verbindungen
-- **Verwandtschaft bestimmen** und Angaben auf Widersprüche prüfen
-- **Drucken:** Familienbuch in A4, Grafik auf A4 oder A3
-- **CSV** herunterladen und einlesen
-- **Sicherungen:** jede Nacht, wahlweise zusätzlich auf ein NAS
+- **German and English:** switch with the **DE / EN** button
+- **Six views:** all, person, ancestors, descendants, fan chart, list
+- **Automatic layout** and suggestions for missing connections
+- **Work out how two people are related** and check the data for contradictions
+- **Print:** family book in A4, chart on A4 or A3
+- **CSV** export and import
+- **Backups:** every night, optionally also to a NAS
 
 ## Installation
 
-Du brauchst einen Rechner oder Server mit [Docker](https://docs.docker.com/get-docker/).
+Pick the way that fits you:
 
-### Mit Docker Compose
+| You have | Use |
+|---|---|
+| A server with Docker | [Docker Compose](#docker-compose) |
+| Dockge | [Dockge](#dockge) |
+| Portainer, Unraid, TrueNAS, Synology | [Prebuilt image](#prebuilt-image-portainer-unraid-truenas-synology) |
+| Just one command | [docker run](#docker-run) |
+| Raspberry Pi, Debian, Ubuntu, Proxmox LXC without Docker | [Linux service](#linux-service-without-docker) |
+| A Windows PC or a Mac | [On your own computer](#on-your-own-computer-windows-macos) |
+| A domain and want HTTPS | [HTTPS](#https-with-your-own-domain) |
+
+Afterwards open `http://SERVER-IP:5200` and sign in. **View example** lets you try everything.
+
+### Docker Compose
 
 ```sh
 git clone https://github.com/Hergenstadt/Family-Tree.git
 cd Family-Tree
-cp .env.example .env
-```
-
-Öffne `.env` und trage bei `STAMMBAUM_PASSWORT` ein eigenes Passwort ein. Dann:
-
-```sh
+cp .env.example .env      # open .env and set STAMMBAUM_PASSWORT (the login password)
 docker compose up -d
 ```
 
-Öffne `http://SERVER-IP:5200` im Browser und melde dich an. Mit „Beispiel ansehen“ kannst du alles ausprobieren.
+### Dockge
 
-### Mit Dockge
+1. Copy the project folder into Dockge's stacks folder, usually `/opt/stacks/`.
+2. In Dockge choose **Scan Stacks Folder** from the top right menu.
+3. Open the stack, click **Edit**, and paste the content of `.env.example` with your own password into the `.env` field.
+4. Click **Deploy**.
 
-1. Den Projektordner in den Stacks-Ordner von Dockge kopieren, meist `/opt/stacks/`.
-2. In Dockge oben rechts „Scan Stacks Folder“ wählen.
-3. Den Stack öffnen, „Bearbeiten“, und im Feld `.env` den Inhalt von `.env.example` mit eigenem Passwort eintragen.
-4. „Deploy“ klicken.
+### Prebuilt image (Portainer, Unraid, TrueNAS, Synology)
 
-### Ohne Docker (zum Ausprobieren)
+Paste the content of [`compose.image.yaml`](compose.image.yaml) as a new stack or custom app and set the variable `STAMMBAUM_PASSWORT`. No other files are needed. Relative folders such as `./data` should be replaced by real paths if your system asks for them.
 
-Mit Python 3 auf Mac oder Linux:
+### docker run
 
 ```sh
-STAMMBAUM_PASSWORT=waehle-ein-passwort python3 server.py
+docker run -d --name stammbaum --restart unless-stopped \
+  -p 5200:8080 \
+  -e STAMMBAUM_PASSWORT=choose-a-password \
+  -v stammbaum-data:/data \
+  ghcr.io/hergenstadt/family-tree:latest
 ```
 
-Dann `http://localhost:8080` öffnen.
+To build the image yourself: `docker build -t family-tree .`
 
-## Einstellungen (`.env`)
+### Linux service without Docker
 
-| Name | Bedeutung | Vorgabe |
+Needs Python 3 and systemd.
+
+```sh
+git clone https://github.com/Hergenstadt/Family-Tree.git
+cd Family-Tree
+sudo ./install.sh
+```
+
+The script asks for a password and starts the service `family-tree`. Settings are in `/etc/family-tree.env`, data in `/var/lib/family-tree`.
+
+### On your own computer (Windows, macOS)
+
+1. Install [Python 3](https://www.python.org/downloads/).
+2. On this page click **Code → Download ZIP** and unpack it.
+3. Double-click `start.bat` (Windows) or `start.command` (macOS). On Linux run `python3 start.py`.
+
+On first start you choose a password, then the browser opens. The program runs while the window is open and is reachable **only from this computer**. For your home network add `BIND=0.0.0.0` to `.env`.
+
+macOS may block the double-click for downloaded files: allow it under **System Settings → Privacy & Security**, or run `python3 start.py` in Terminal.
+
+### HTTPS with your own domain
+
+Point the domain to your server, open ports 80 and 443, add `DOMAIN=tree.example.com` to `.env`, then:
+
+```sh
+docker compose -f compose.yaml -f compose.https.yaml up -d
+```
+
+[Caddy](https://caddyserver.com) fetches the certificate automatically. If you already run a reverse proxy, simply forward to port 5200 (with nginx also set `client_max_body_size 200m;`).
+
+## Language
+
+The **DE / EN** button (top right, also on the sign-in screen) is remembered in your browser. Without a choice the app follows the browser language. To set a default for everyone, put `APP_LANG=en` or `APP_LANG=de` into the settings. Switching only changes the interface, never your data. The CSV export uses the column names of the current language, and import accepts both.
+
+## Settings
+
+| Name | Meaning | Default |
 |---|---|---|
-| `STAMMBAUM_PASSWORT` | Passwort für die Anmeldung (Pflicht) | keine |
-| `PORT` | Port auf dem Server | `5200` |
-| `BACKUP_ZIEL` | zweiter Ordner für Sicherungen, z. B. auf dem NAS | `./backup` |
-| `BACKUP_STUNDE` | Uhrzeit der nächtlichen Sicherung | `3` |
-| `TZ` | Zeitzone | `Europe/Berlin` |
+| `STAMMBAUM_PASSWORT` | login password (required) | none |
+| `APP_LANG` | default language: `en`, `de` or empty | browser language |
+| `PORT` | port on the server | `5200` |
+| `BACKUP_ZIEL` | second folder for backups, e.g. on a NAS | `./backup` |
+| `BACKUP_STUNDE` | hour of the nightly backup | `3` |
+| `TZ` | time zone | `Europe/Berlin` |
 
-## Daten, Sicherheit, Datenschutz
+Without Docker Compose also set `BACKUP_DIR` to the second backup folder (`start.py` does this for you).
 
-- Deine Daten liegen in `./data`, Sicherungen in `data/sicherungen` und im `BACKUP_ZIEL`.
-- Der Server spricht nur HTTP. Aus dem Internet darf er nur über einen Reverse Proxy mit HTTPS erreichbar sein.
-- Hinter nginx: `client_max_body_size 200m;` setzen, damit große Stammbäume mit Fotos durchgehen.
-- Ein Stammbaum enthält Daten lebender Personen. Kläre vor dem Teilen, ob sie einverstanden sind.
-- Lade niemals `.env`, `data/` oder Sicherungen in ein Repository.
+## Data, security, privacy
 
-## Aktualisieren
+- Your data is in `./data` (Linux service: `/var/lib/family-tree`), backups in its subfolder `sicherungen` and in the second backup folder.
+- The server only speaks HTTP. Never expose it to the internet without HTTPS.
+- A family tree contains data about living people. Ask before sharing it.
+- Never upload `.env`, `data/` or backups to a repository.
 
-Sicherung herunterladen, dann:
+## Updating
 
-```sh
-git pull
-docker compose restart
-```
+Download a backup first.
 
-## Passwort vergessen
+| Installed with | Update with |
+|---|---|
+| Docker Compose, Dockge | `git pull && docker compose up -d && docker compose restart` |
+| Prebuilt image | `docker compose pull && docker compose up -d`, or "update stack" in your interface |
+| `docker run` | `docker pull ghcr.io/hergenstadt/family-tree:latest`, then remove the container and run it again |
+| Linux service | `git pull && sudo ./install.sh` |
+| Own computer | download the new ZIP and copy `.env` and `data/` over |
 
-Neues Passwort in `.env` eintragen und `docker compose up -d` ausführen.
+## Forgot the password?
 
-## Lizenz: nur nicht kommerziell
+Change it in the settings and restart (`docker compose up -d`, or `sudo systemctl restart family-tree`).
 
-Privates Hobbyprojekt, mit keinem anderen Dienst oder Anbieter verbunden. Nutzung auf eigene Verantwortung.
+## License: non-commercial only
 
-[PolyForm Noncommercial 1.0.0](LICENSE) © 2026 Hergenstadt. Private und andere nicht kommerzielle Nutzung ist erlaubt (laut Lizenz auch durch gemeinnützige, Bildungs- und staatliche Einrichtungen). **Kommerzielle Nutzung nur mit vorheriger schriftlicher Zustimmung.** Anfragen bitte als Issue. Maßgeblich ist der englische Lizenztext.
+A private hobby project, not affiliated with any other service or provider. Use at your own risk.
 
-Siehe auch [Haftung](HAFTUNG.md) und [NOTICE](NOTICE). Sicherheitsprobleme bitte wie in [SECURITY.md](SECURITY.md) melden.
+[PolyForm Noncommercial 1.0.0](LICENSE) © 2026 Hergenstadt. Private and other non-commercial use is allowed (under the license this includes charities, educational and government institutions). **Commercial use only with prior written permission.** Please ask via an issue.
+
+See also [Liability](HAFTUNG.md), [NOTICE](NOTICE), [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).

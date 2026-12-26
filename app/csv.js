@@ -5,25 +5,30 @@
   else root.Csv = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
+  const tr = (typeof self !== 'undefined' && self.I18N) ? self.I18N.tr : (de) => de;
+  const LANG = (typeof self !== 'undefined' && self.I18N) ? self.I18N.lang : 'de';
   const COLS = [['ID', 'id'], ['Vorname', 'first'], ['Nachname', 'last'], ['Geburtsname', 'maiden'], ['Geschlecht', 'gender'], ['Geboren', 'birth'], ['Geburtsort', 'birthPlace'], ['Gestorben', 'death'], ['Sterbeort', 'deathPlace'], ['Verstorben', 'dead'], ['Beruf', 'job'], ['Notizen', 'notes']];
   const REL = ['Elternteil 1', 'Elternteil 2', 'Abstammung', 'Partner', 'Kinder', 'Elternteil 1 ID', 'Elternteil 2 ID', 'Verbindungen (technisch)'];
-  const nm = (p) => (p ? [p.first, p.last].filter(Boolean).join(' ') || 'Unbenannt' : '');
+  // Englische Spaltennamen; beim Einlesen werden beide Sprachen akzeptiert.
+  const EN = { Vorname: 'First name', Nachname: 'Last name', Geburtsname: 'Birth name', Geschlecht: 'Gender', Geboren: 'Born', Geburtsort: 'Place of birth', Gestorben: 'Died', Sterbeort: 'Place of death', Verstorben: 'Deceased', Beruf: 'Job', Notizen: 'Notes', 'Elternteil 1': 'Parent 1', 'Elternteil 2': 'Parent 2', Abstammung: 'Parentage', Partner: 'Partners', Kinder: 'Children', 'Elternteil 1 ID': 'Parent 1 ID', 'Elternteil 2 ID': 'Parent 2 ID', 'Verbindungen (technisch)': 'Links (technical)' };
+  const DE = Object.fromEntries(Object.entries(EN).map(([de, en]) => [en, de]));
+  const nm = (p) => (p ? [p.first, p.last].filter(Boolean).join(' ') || tr('Unbenannt', 'Unnamed') : '');
   const q = (v) => { const s = String(v ?? ''); return /[";\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const clean = (s) => String(s || '').replace(/[|/]/g, (c) => (c === '|' ? '%7C' : '%2F'));
   const un = (s) => s.replace(/%7C/g, '|').replace(/%2F/g, '/');
 
   function toCsv(doc) {
     const P = doc.persons, U = Object.values(doc.unions);
-    const rows = [[...COLS.map((c) => c[0]), ...REL]];
-    for (const p of Object.values(P).sort((a, b) => nm(a).localeCompare(nm(b), 'de'))) {
+    const rows = [[...COLS.map((c) => c[0]), ...REL].map((h) => tr(h, EN[h] || h))];
+    for (const p of Object.values(P).sort((a, b) => nm(a).localeCompare(nm(b), LANG))) {
       const pu = doc.unions[p.parentUnion];
       const mine = U.filter((u) => u.a === p.id || u.b === p.id);
       const pairs = mine.filter((u) => u.b != null);
       const o = (u) => (u.a === p.id ? u.b : u.a);
-      const g = { m: 'männlich', f: 'weiblich', d: 'divers' }[p.gender] || '';
+      const g = { m: tr('männlich', 'male'), f: tr('weiblich', 'female'), d: tr('divers', 'diverse') }[p.gender] || '';
       rows.push([
-        ...COLS.map(([, k]) => (k === 'gender' ? g : k === 'dead' ? (p.dead || p.death ? 'ja' : '') : p[k])),
-        pu ? nm(P[pu.a]) : '', pu && pu.b != null ? nm(P[pu.b]) : '', pu ? { adopt: 'adoptiert', pflege: 'Pflegekind' }[p.parentType] || 'leiblich' : '',
+        ...COLS.map(([, k]) => (k === 'gender' ? g : k === 'dead' ? (p.dead || p.death ? tr('ja', 'yes') : '') : p[k])),
+        pu ? nm(P[pu.a]) : '', pu && pu.b != null ? nm(P[pu.b]) : '', pu ? { adopt: tr('adoptiert', 'adopted'), pflege: tr('Pflegekind', 'foster child') }[p.parentType] || tr('leiblich', 'biological') : '',
         pairs.map((u) => nm(P[o(u)]) + (u.date ? ` (${u.date})` : '')).join(', '),
         Object.values(P).filter((c) => mine.some((u) => u.id === c.parentUnion)).map(nm).join(', '),
         pu ? pu.a : '', pu && pu.b != null ? pu.b : '',
@@ -52,17 +57,17 @@
 
   function fromCsv(text) {
     const rows = parse(text);
-    const h = (rows.shift() || []).map((s) => s.trim());
-    if (!h.includes('Vorname') && !h.includes('Nachname')) throw new Error('Die Spalten Vorname oder Nachname fehlen');
+    const h = (rows.shift() || []).map((s) => DE[s.trim()] || s.trim());
+    if (!h.includes('Vorname') && !h.includes('Nachname')) throw new Error(tr('Die Spalten Vorname oder Nachname fehlen', 'The columns First name or Last name are missing'));
     const doc = { persons: {}, unions: {}, photos: {}, meta: {} };
     const recs = rows.map((r, i) => { const o = {}; h.forEach((k, j) => (o[k] = r[j] || '')); o.ID = o.ID || 'z' + (i + 1); return o; });
     for (const r of recs) {
-      if (doc.persons[r.ID]) throw new Error(`Die ID ${r.ID} kommt doppelt vor`);
+      if (doc.persons[r.ID]) throw new Error(tr(`Die ID ${r.ID} kommt doppelt vor`, `The ID ${r.ID} appears twice`));
       const p = { parentUnion: null, photo: null };
       for (const [name, k] of COLS) p[k] = r[name] || '';
       p.gender = { m: 'm', w: 'f', f: 'f', d: 'd' }[(p.gender[0] || '').toLowerCase()] || '';
-      p.dead = /^(ja|x|1|true)$/i.test(p.dead);
-      const t = { a: 'adopt', p: 'pflege' }[(r['Abstammung'] || '')[0]?.toLowerCase()]; if (t) p.parentType = t;
+      p.dead = /^(ja|yes|y|x|1|true)$/i.test(p.dead);
+      const t = { a: 'adopt', p: 'pflege', f: 'pflege' }[(r['Abstammung'] || '')[0]?.toLowerCase()]; if (t) p.parentType = t;
       doc.persons[p.id] = p;
     }
     let n = 0;

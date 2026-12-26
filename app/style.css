@@ -236,3 +236,5 @@ body.panel-open #flat{right:352px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #canvas.far{background-image:none}
 @media (min-width:1400px){.treename{width:270px}}
+
+#login .linkbtn{display:block;margin:10px auto 0}

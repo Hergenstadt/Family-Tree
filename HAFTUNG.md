@@ -1,3 +1,17 @@
+# Liability and responsibility
+
+*Deutsch weiter unten.*
+
+This summary explains the situation in plain words. The [license](LICENSE) is binding.
+
+- The software is provided **free of charge** and **without warranty**. There is no claim to support, bug fixes or updates.
+- Liability exists only where it cannot be excluded by law, in particular for intent and gross negligence.
+- **Whoever runs the software is responsible for the data entered**, including the privacy of living people, access protection and backups.
+- The software does not replace a data backup and is not intended for legally binding proof.
+- Parts of the code were created with AI assistance. If you recognise protected code of your own, please open an issue. It will be checked and replaced or attributed correctly.
+
+---
+
 # Haftung und Verantwortung
 
 Diese Zusammenfassung erklärt die Lage in einfachen Worten. Verbindlich ist die [Lizenz](LICENSE).

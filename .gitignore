@@ -7,3 +7,4 @@ stammbaum_*.json
 *.csv
 __pycache__/
 .DS_Store
+caddy/

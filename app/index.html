@@ -11,48 +11,49 @@
 <header id="top">
   <div class="brand">
     <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 29V15M16 15c0-5-6-5-8-9M16 15c0-5 6-5 8-9M16 22c0-3-5-3-7-6M16 22c0-3 5-3 7-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="5" r="2.6" fill="currentColor"/><circle cx="24" cy="5" r="2.6" fill="currentColor"/><circle cx="9" cy="15" r="2.2" fill="currentColor"/><circle cx="23" cy="15" r="2.2" fill="currentColor"/></svg>
-    <input id="treeName" class="treename" value="" spellcheck="false" aria-label="Name des Stammbaums">
+    <input id="treeName" class="treename" value="" spellcheck="false" aria-label="Name des Stammbaums" data-en-aria-label="Name of the family tree">
   </div>
   <div class="search">
-    <input id="search" type="search" placeholder="Person suchen …" autocomplete="off">
+    <input id="search" type="search" placeholder="Person suchen …" data-en-placeholder="Search person …" autocomplete="off">
     <div id="results" hidden></div>
   </div>
-  <div class="seg" id="viewSeg" role="group" aria-label="Ansicht">
-    <button data-v="all" title="Alle Personen">Gesamt</button><button data-v="family" title="Stammbaum einer Person">Person</button><button data-v="anc" title="Nur Vorfahren einer Person">Vorfahren</button><button data-v="desc" title="Nur Nachkommen einer Person">Nachkommen</button><button data-v="fan" title="Vorfahren als Fächer">Fächer</button><button data-v="list" title="Alle Personen als Tabelle">Liste</button>
+  <div class="seg" id="viewSeg" role="group" aria-label="Ansicht" data-en-aria-label="View">
+    <button data-v="all" title="Alle Personen" data-en-title="All people" data-en="All">Gesamt</button><button data-v="family" title="Stammbaum einer Person" data-en-title="Family tree of one person" data-en="Person">Person</button><button data-v="anc" title="Nur Vorfahren einer Person" data-en-title="Ancestors of one person only" data-en="Ancestors">Vorfahren</button><button data-v="desc" title="Nur Nachkommen einer Person" data-en-title="Descendants of one person only" data-en="Descendants">Nachkommen</button><button data-v="fan" title="Vorfahren als Fächer" data-en-title="Ancestors as a fan chart" data-en="Fan">Fächer</button><button data-v="list" title="Alle Personen als Tabelle" data-en-title="All people as a table" data-en="List">Liste</button>
   </div>
   <div class="spacer"></div>
-  <button id="btnUndo" class="icon" title="Rückgängig (Strg/⌘+Z)" aria-label="Rückgängig">↶</button>
-  <button id="btnRedo" class="icon" title="Wiederholen (Strg/⌘+Umschalt+Z)" aria-label="Wiederholen">↷</button>
+  <button id="btnUndo" class="icon" title="Rückgängig (Strg/⌘+Z)" aria-label="Rückgängig" data-en-title="Undo (Ctrl/⌘+Z)" data-en-aria-label="Undo">↶</button>
+  <button id="btnRedo" class="icon" title="Wiederholen (Strg/⌘+Umschalt+Z)" aria-label="Wiederholen" data-en-title="Redo (Ctrl/⌘+Shift+Z)" data-en-aria-label="Redo">↷</button>
   <div class="menuwrap">
-    <button id="btnTools" class="btn">Werkzeuge ▾</button>
+    <button id="btnTools" class="btn" data-en="Tools ▾">Werkzeuge ▾</button>
     <div id="toolMenu" class="menu" hidden>
-      <button id="btnSuggest">Verbindungen vervollständigen …</button>
-      <button id="btnCheck">Angaben prüfen …</button>
-      <button id="btnRel">Verwandtschaft bestimmen …</button>
+      <button id="btnSuggest" data-en="Complete connections …">Verbindungen vervollständigen …</button>
+      <button id="btnCheck" data-en="Check data …">Angaben prüfen …</button>
+      <button id="btnRel" data-en="Find relationship …">Verwandtschaft bestimmen …</button>
       <hr>
-      <button id="btnArrange">Neu anordnen</button>
-      <button id="btnFree">Karten frei verschieben</button>
+      <button id="btnArrange" data-en="Rearrange">Neu anordnen</button>
+      <button id="btnFree" data-en="Move cards freely">Karten frei verschieben</button>
     </div>
   </div>
   <div class="menuwrap">
-    <button id="btnFile" class="btn">Datei ▾</button>
+    <button id="btnFile" class="btn" data-en="File ▾">Datei ▾</button>
     <div id="fileMenu" class="menu" hidden>
-      <button data-a="person">Einzelne Person anlegen</button>
+      <button data-a="person" data-en="Add a single person">Einzelne Person anlegen</button>
       <hr>
-      <button data-a="book">Familienbuch drucken (A4) …</button>
-      <button data-a="poster">Grafik auf einer Seite (A4 / A3) …</button>
-      <button data-a="csv">CSV-Tabelle herunterladen</button>
-      <button data-a="save">Sicherungsdatei herunterladen</button>
+      <button data-a="book" data-en="Print family book (A4) …">Familienbuch drucken (A4) …</button>
+      <button data-a="poster" data-en="One-page chart (A4 / A3) …">Grafik auf einer Seite (A4 / A3) …</button>
+      <button data-a="csv" data-en="Download CSV table">CSV-Tabelle herunterladen</button>
+      <button data-a="save" data-en="Download backup file">Sicherungsdatei herunterladen</button>
       <hr>
-      <button data-a="open">Datei öffnen (Sicherung oder CSV) …</button>
-      <button data-a="backup">Sicherungen auf dem Server …</button>
+      <button data-a="open" data-en="Open file (backup or CSV) …">Datei öffnen (Sicherung oder CSV) …</button>
+      <button data-a="backup" data-en="Backups on the server …">Sicherungen auf dem Server …</button>
       <hr>
-      <button data-a="demo">Beispiel laden</button>
-      <button data-a="new">Neuer leerer Stammbaum</button>
-      <button data-a="logout">Abmelden</button>
+      <button data-a="demo" data-en="Load example">Beispiel laden</button>
+      <button data-a="new" data-en="New empty family tree">Neuer leerer Stammbaum</button>
+      <button data-a="logout" data-en="Sign out">Abmelden</button>
     </div>
   </div>
-  <button id="btnTheme" class="icon" title="Hell/Dunkel">◐</button>
+  <button id="btnLang" class="icon" title="Switch to English" data-en-title="Auf Deutsch umschalten" data-en="DE" aria-label="Sprache / Language">EN</button>
+  <button id="btnTheme" class="icon" title="Hell/Dunkel" data-en-title="Light/dark">◐</button>
 </header>
 
 <main id="canvas">
@@ -67,9 +68,9 @@
 <div id="hud">
   <div id="status"></div>
   <div class="zoom">
-    <button id="zOut" class="icon" title="Verkleinern">−</button>
-    <button id="zFit" class="icon" title="Alles zeigen (F)">⤢</button>
-    <button id="zIn" class="icon" title="Vergrößern">+</button>
+    <button id="zOut" class="icon" title="Verkleinern" data-en-title="Zoom out">−</button>
+    <button id="zFit" class="icon" title="Alles zeigen (F)" data-en-title="Show all (F)">⤢</button>
+    <button id="zIn" class="icon" title="Vergrößern" data-en-title="Zoom in">+</button>
   </div>
 </div>
 
@@ -77,6 +78,8 @@
 <div id="toast" role="status"></div>
 <input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
 <input type="file" id="photoIn" accept="image/*" hidden>
+<script src="config.js"></script>
+<script src="i18n.js"></script>
 <script src="layout.js"></script>
 <script src="link.js"></script>
 <script src="csv.js"></script>
