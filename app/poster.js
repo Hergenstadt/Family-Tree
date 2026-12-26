@@ -1,3 +1,4 @@
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
 /* Poster-Export: baut aus dem Stammbaum einer Person eine druckfertige Grafik (SVG) für A4/A3. */
 (function (root) {
   'use strict';

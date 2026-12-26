@@ -1,3 +1,4 @@
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
 /* CSV-Export und -Import: eine Zeile je Person, öffnet direkt in Excel. Ohne DOM. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();

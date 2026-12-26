@@ -1,3 +1,4 @@
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
 (() => {
 'use strict';
 const TL = TreeLayout;

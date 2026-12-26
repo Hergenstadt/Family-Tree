@@ -1,3 +1,4 @@
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
 /* Verwandtschaftsrechner: bestimmt, was Person B für Person A ist (Blutsverwandtschaft, Halb-, Stief-, angeheiratet, Partner). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();

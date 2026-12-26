@@ -1,3 +1,4 @@
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
 /* Plausibilitätsprüfung für Stammbaum-Daten. Liefert [{level:'fehler'|'warnung'|'hinweis', ids:[personIds], text}] */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./layout.js'));

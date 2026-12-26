@@ -6,7 +6,7 @@
 
 **Dein Familienstammbaum auf deinem eigenen Server. Ohne Cloud, ohne Konto, ohne Tracker.**
 
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-2f6b5a)](LICENSE)
+[![Lizenz: Apache 2.0](https://img.shields.io/badge/Lizenz-Apache%202.0-2f6b5a)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-nur%20Standardbibliothek-2f6b5a)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2f6b5a)
 
@@ -103,6 +103,10 @@ docker compose restart
 
 Neues Passwort in `.env` eintragen und `docker compose up -d` ausführen.
 
-## Lizenz
+## Lizenz und Haftung
 
-[MIT](LICENSE) © 2026 Hergenstadt. Du darfst die Software nutzen, ändern und weitergeben, auch kommerziell. Der Lizenzhinweis muss erhalten bleiben. Ohne Gewähr.
+[Apache-Lizenz 2.0](LICENSE) © 2026 Hergenstadt. Du darfst die Software nutzen, ändern und weitergeben, auch kommerziell. Lizenz, [NOTICE](NOTICE) und Copyright-Hinweise müssen erhalten bleiben, Änderungen sind zu kennzeichnen.
+
+Kostenlos und ohne Gewähr. Näheres in [HAFTUNG.md](HAFTUNG.md). Die Software nutzt nur die Python-Standardbibliothek und bringt keine fremden JavaScript-Bibliotheken oder Schriften mit. Das Docker-Image `python:3.13-alpine` wird separat geladen und hat eigene Lizenzen.
+
+Teile des Codes wurden mit KI-Unterstützung erstellt.
