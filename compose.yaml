@@ -1,0 +1,34 @@
+# Stammbaum für Dockge. Einstellungen stehen in der .env.
+services:
+  stammbaum:
+    image: python:3.13-alpine
+    container_name: stammbaum
+    restart: unless-stopped
+    command: ["python", "-u", "/srv/server.py"]
+    ports:
+      - "${PORT:-5200}:8080"
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      PORT: "8080"
+      STAMMBAUM_PASSWORT: ${STAMMBAUM_PASSWORT:?Bitte in der .env ein Passwort eintragen}
+      DATA_DIR: /data
+      BACKUP_DIR: /backup
+      BACKUP_ZIEL: ${BACKUP_ZIEL:-./backup}
+      BACKUP_STUNDE: ${BACKUP_STUNDE:-3}
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./server.py:/srv/server.py:ro
+      - ./app:/srv/app:ro
+      - ./data:/data
+      - ${BACKUP_ZIEL:-./backup}:/backup
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/api/health', timeout=4)"]
+      interval: 60s
+      timeout: 6s
+      retries: 3
+      start_period: 15s

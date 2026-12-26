@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stammbaum</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 29V15M16 15c0-5-6-5-8-9M16 15c0-5 6-5 8-9M16 22c0-3-5-3-7-6M16 22c0-3 5-3 7-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="5" r="2.6" fill="currentColor"/><circle cx="24" cy="5" r="2.6" fill="currentColor"/><circle cx="9" cy="15" r="2.2" fill="currentColor"/><circle cx="23" cy="15" r="2.2" fill="currentColor"/></svg>
+    <input id="treeName" class="treename" value="" spellcheck="false" aria-label="Name des Stammbaums">
+  </div>
+  <div class="search">
+    <input id="search" type="search" placeholder="Person suchen …" autocomplete="off">
+    <div id="results" hidden></div>
+  </div>
+  <div class="seg" id="viewSeg" role="group" aria-label="Ansicht">
+    <button data-v="all" title="Alle Personen">Gesamt</button><button data-v="family" title="Stammbaum einer Person">Person</button><button data-v="anc" title="Nur Vorfahren einer Person">Vorfahren</button><button data-v="desc" title="Nur Nachkommen einer Person">Nachkommen</button><button data-v="fan" title="Vorfahren als Fächer">Fächer</button><button data-v="list" title="Alle Personen als Tabelle">Liste</button>
+  </div>
+  <div class="spacer"></div>
+  <button id="btnUndo" class="icon" title="Rückgängig (Strg/⌘+Z)" aria-label="Rückgängig">↶</button>
+  <button id="btnRedo" class="icon" title="Wiederholen (Strg/⌘+Umschalt+Z)" aria-label="Wiederholen">↷</button>
+  <div class="menuwrap">
+    <button id="btnTools" class="btn">Werkzeuge ▾</button>
+    <div id="toolMenu" class="menu" hidden>
+      <button id="btnSuggest">Verbindungen vervollständigen …</button>
+      <button id="btnCheck">Angaben prüfen …</button>
+      <button id="btnRel">Verwandtschaft bestimmen …</button>
+      <hr>
+      <button id="btnArrange">Neu anordnen</button>
+      <button id="btnFree">Karten frei verschieben</button>
+    </div>
+  </div>
+  <div class="menuwrap">
+    <button id="btnFile" class="btn">Datei ▾</button>
+    <div id="fileMenu" class="menu" hidden>
+      <button data-a="person">Einzelne Person anlegen</button>
+      <hr>
+      <button data-a="book">Familienbuch drucken (A4) …</button>
+      <button data-a="poster">Grafik auf einer Seite (A4 / A3) …</button>
+      <button data-a="csv">CSV-Tabelle herunterladen</button>
+      <button data-a="save">Sicherungsdatei herunterladen</button>
+      <hr>
+      <button data-a="open">Datei öffnen (Sicherung oder CSV) …</button>
+      <button data-a="backup">Sicherungen auf dem Server …</button>
+      <hr>
+      <button data-a="demo">Beispiel laden</button>
+      <button data-a="new">Neuer leerer Stammbaum</button>
+      <button data-a="logout">Abmelden</button>
+    </div>
+  </div>
+  <button id="btnTheme" class="icon" title="Hell/Dunkel">◐</button>
+</header>
+
+<main id="canvas">
+  <div id="stage"><svg id="lines" xmlns="http://www.w3.org/2000/svg"></svg><div id="cards"></div></div>
+  <div id="flat"></div>
+  <div id="viewbar" hidden></div>
+  <div id="empty" hidden></div>
+</main>
+
+<aside id="panel" hidden></aside>
+
+<div id="hud">
+  <div id="status"></div>
+  <div class="zoom">
+    <button id="zOut" class="icon" title="Verkleinern">−</button>
+    <button id="zFit" class="icon" title="Alles zeigen (F)">⤢</button>
+    <button id="zIn" class="icon" title="Vergrößern">+</button>
+  </div>
+</div>
+
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+<input type="file" id="fileIn" accept=".json,.csv,application/json,text/csv" hidden>
+<input type="file" id="photoIn" accept="image/*" hidden>
+<script src="layout.js"></script>
+<script src="link.js"></script>
+<script src="csv.js"></script>
+<script src="store.js"></script>
+<script src="checks.js"></script>
+<script src="relation.js"></script>
+<script src="fan.js"></script>
+<script src="poster.js"></script>
+<script src="book.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
