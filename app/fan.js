@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
 /* Ahnenfächer: Halbkreis mit einer Person in der Mitte und ihren Vorfahren in Ringen. */
 (function (root) {
   'use strict';

@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
 /* Familienbuch: druckfertige A4-Seiten mit Titelblatt, Übersicht, Personen nach Generationen und Namensverzeichnis. */
 (function (root) {
   'use strict';

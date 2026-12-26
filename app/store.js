@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
 /* Speichern auf dem Server: mit Zusammenführen bei mehreren Geräten und Zwischenspeicher im Browser, falls der Server weg ist. */
 (function (root) {
   'use strict';

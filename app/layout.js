@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
 /*
  * Stammbaum-Layout: ordnet Personen automatisch in Generationen an, ohne Überlappungen,
  * und berechnet die Verbindungslinien. Reine Funktionen, ohne DOM (auch in Node testbar).

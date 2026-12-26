@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: Apache-2.0 */
+/* SPDX-FileCopyrightText: 2026 Hergenstadt | SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
 /* Verknüpfungslogik: verbindet Personen so, dass vorhandene Paare, Geschwister und Platzhalter richtig mitgenommen werden. Ohne DOM. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./layout.js'));

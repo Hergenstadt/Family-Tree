@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Hergenstadt
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Stammbaum-Server: liefert die Oberfläche aus, speichert in SQLite und legt Sicherungen an. Nur Python-Standardbibliothek."""
 import hashlib, hmac, json, os, re, secrets, sqlite3, sys, threading, time
 from datetime import datetime

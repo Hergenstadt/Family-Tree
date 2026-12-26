@@ -1,5 +1,5 @@
 # Mitmachen
 
-- Reiche nur Code ein, den du selbst geschrieben hast oder dessen Lizenz zur Apache-2.0 passt. Nenne die Quelle.
-- Beiträge stehen unter der Apache-Lizenz 2.0 (Abschnitt 5 der Lizenz).
+- Reiche nur Code ein, den du selbst geschrieben hast oder dessen Lizenz eine Weitergabe unter diesen Bedingungen erlaubt. Nenne die Quelle.
+- Mit einem Beitrag erlaubst du Hergenstadt, ihn unter der [Lizenz](LICENSE) und auch unter anderen Bedingungen, einschließlich kommerzieller, zu nutzen und zu lizenzieren.
 - Keine echten Familiendaten, Passwörter oder Schlüssel in Issues, Bildern oder Code.
